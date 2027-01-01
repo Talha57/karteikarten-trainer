@@ -69,7 +69,7 @@ def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[]
     except SitzungBeendet:
         print("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
     else:
-        print("\nGeschafft, für heute steht nichts mehr an.")
+        print("\nGeschafft, alle Karten dieser Sitzung sind gelernt.")
 
 
 def frage_ab(karte: Karte, verbleibend: int) -> Bewertung:

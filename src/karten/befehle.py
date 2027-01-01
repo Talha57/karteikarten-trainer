@@ -7,6 +7,7 @@ Argumente auswerten und startet den gewählten Befehl. Ohne Befehl erscheint die
 import argparse
 import io
 import sys
+import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
@@ -46,8 +47,17 @@ def erstelle_parser() -> argparse.ArgumentParser:
     # metavar ersetzt in der Hilfe die Aufzählung {lernen,status} durch ein lesbares Wort.
     befehle = parser.add_subparsers(title="Befehle", dest="befehl", metavar="Befehl")
 
-    ergaenze_befehl(
+    lernen = ergaenze_befehl(
         befehle, "lernen", "Fragt fällige und neue Karten ab und speichert die Bewertungen."
+    )
+    # Ohne eigene Gruppe stünde in der Hilfe die englische Überschrift "positional arguments".
+    lernen.add_argument_group("Argumente").add_argument(
+        "stapel",
+        # "?" macht die Angabe freiwillig. Fehlt sie, steht im Ergebnis None.
+        nargs="?",
+        metavar="Stapel",
+        help="Name des Stapels, also der Dateiname ohne Endung. Enthält er Leerzeichen, gehört er "
+        "in Anführungszeichen. Ohne Angabe werden alle Stapel gelernt.",
     )
     ergaenze_befehl(
         befehle, "status", "Zeigt je Stapel die Zahl der fälligen, neuen und aller Karten."
@@ -86,8 +96,13 @@ def ergaenze_hilfe_option(parser: argparse.ArgumentParser) -> argparse._Argument
     return optionen
 
 
-def fuehre_befehl_aus(befehl: str, ordner: Path, heute: Callable[[], date]) -> int:
-    """Liest den Kartenordner ein, startet den Befehl und liefert den Exit-Code."""
+def fuehre_befehl_aus(
+    befehl: str, ordner: Path, stapelname: str | None, heute: Callable[[], date]
+) -> int:
+    """Liest den Kartenordner ein, startet den Befehl und liefert den Exit-Code.
+
+    Mit ``stapelname`` gilt der Befehl nur für diesen Stapel, mit ``None`` für alle.
+    """
     if not ordner.is_dir():
         # Fehler gehen nach stderr, damit sie beim Umleiten der Ausgabe sichtbar bleiben.
         print(f"Kartenordner nicht gefunden: {ordner}", file=sys.stderr)
@@ -96,6 +111,16 @@ def fuehre_befehl_aus(befehl: str, ordner: Path, heute: Callable[[], date]) -> i
     for meldung in meldungen:
         # Fehler in Kartendateien sind harmlos: melden und mit den übrigen Karten weitermachen.
         print(meldung, file=sys.stderr)
+    if stapelname is not None:
+        gesucht = [
+            stapel
+            for stapel in alle_stapel
+            if vereinheitliche(stapel.name) == vereinheitliche(stapelname)
+        ]
+        if not gesucht:
+            melde_unbekannten_stapel(stapelname, ordner, alle_stapel)
+            return 1
+        alle_stapel = gesucht
     if not alle_stapel:
         # resolve() macht aus "." den vollständigen Pfad, damit klar ist, wo gesucht wurde.
         print(f"Keine Stapel gefunden in: {ordner.resolve()}")
@@ -103,25 +128,53 @@ def fuehre_befehl_aus(befehl: str, ordner: Path, heute: Callable[[], date]) -> i
 
     lernstand = Lernstand(ordner)
     if befehl == "lernen":
-        lerne(alle_stapel, lernstand, heute)
+        lerne(alle_stapel, stapelname, lernstand, heute)
     else:
         print(formatiere_uebersicht(alle_stapel, lernstand, heute()))
     return 0
 
 
-def lerne(alle_stapel: list[Stapel], lernstand: Lernstand, heute: Callable[[], date]) -> None:
+def vereinheitliche(name: str) -> str:
+    """Bringt einen Namen in eine einheitliche Zeichenform, damit gleich Aussehendes gleich ist.
+
+    Ein „ü“ lässt sich als ein Zeichen speichern oder zerlegt als „u“ mit angehängten Punkten. Von
+    macOS stammende Dateinamen sind oft zerlegt, die Tastatur liefert dagegen ein Zeichen. NFC ist
+    die zusammengesetzte Form. Sie dient nur dem Vergleich, der Lernstand nutzt weiter den Namen
+    der Datei.
+    """
+    return unicodedata.normalize("NFC", name)
+
+
+def melde_unbekannten_stapel(stapelname: str, ordner: Path, vorhandene: list[Stapel]) -> None:
+    """Meldet, dass es den Stapel nicht gibt, und zählt die vorhandenen auf."""
+    # Je Stapel eine Zeile, weil Namen selbst Leerzeichen und Kommas enthalten können.
+    namen = "\n".join(f"  {stapel.name}" for stapel in vorhandene) or "  (keine)"
+    print(
+        f"Stapel „{stapelname}“ nicht gefunden in: {ordner.resolve()}\nVorhandene Stapel:\n{namen}",
+        file=sys.stderr,
+    )
+
+
+def lerne(
+    alle_stapel: list[Stapel],
+    stapelname: str | None,
+    lernstand: Lernstand,
+    heute: Callable[[], date],
+) -> None:
     """Startet eine Sitzung oder meldet, dass nichts ansteht."""
     karten = waehle_karten(alle_stapel, lernstand, heute())
+    # In anderen Stapeln kann noch etwas anstehen, deshalb nennt die Meldung den gewählten.
+    wo = "" if stapelname is None else f" im Stapel „{stapelname}“"
     if karten:
         fuehre_sitzung(karten, lernstand, heute)
     # Gibt es trotz leerer Auswahl noch neue Karten, kann nur die Tagesgrenze sie zurückhalten.
     elif any(lernstand.hole(karte) is None for stapel in alle_stapel for karte in stapel.karten):
         print(
-            f"Heute steht nichts mehr an: Die Tagesgrenze von {TAGESGRENZE} neuen Karten ist "
-            "erreicht. Weitere neue Karten folgen morgen."
+            f"Heute steht{wo} nichts mehr an: Die Tagesgrenze von {TAGESGRENZE} neuen Karten "
+            "ist erreicht. Weitere neue Karten folgen morgen."
         )
     else:
-        print("Heute steht nichts an.")
+        print(f"Heute steht{wo} nichts an.")
 
 
 def zaehle_karten(stapel: Stapel, lernstand: Lernstand, heute: date) -> tuple[int, int, int]:
@@ -163,8 +216,20 @@ def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = dat
         sys.stdout.reconfigure(errors="replace")
 
     parser = erstelle_parser()
-    angaben = parser.parse_args(argumente)
+    # parse_known_args gibt Überzähliges als Liste zurück. parse_args würde stattdessen mit einer
+    # englischen Meldung abbrechen, die den wahrscheinlichsten Grund nicht nennt.
+    angaben, ueberzaehlig = parser.parse_known_args(argumente)
+    if ueberzaehlig:
+        print(
+            f"Unbekannte Angabe: {' '.join(ueberzaehlig)}\n"
+            "Ein Stapelname mit Leerzeichen gehört in Anführungszeichen.",
+            file=sys.stderr,
+        )
+        # 2 ist auch bei argparse der Exit-Code für falsche Angaben.
+        return 2
     if angaben.befehl is None:
         parser.print_help()
         return 0
-    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, heute)
+    # Nur "lernen" kennt die Angabe "stapel". Bei anderen Befehlen liefert getattr deshalb None.
+    stapelname = getattr(angaben, "stapel", None)
+    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, stapelname, heute)
