@@ -12,6 +12,8 @@ Die übrigen kann auch Claude selbst aufrufen.
 - [x] Erster Commit und öffentliches GitHub-Repository
 - [x] Auf GitHub unter *Settings → Emails* „Keep my email addresses private“ aktivieren (Nutzer)
 - [x] `/setup-matt-pocock-skills` (N): Issue-Tracker, Labels und Ablage der Dokumente festlegen
+- [x] Übung GitHub Issues (Nutzer): auf der Webseite ein Übungs-Issue anlegen, Label setzen,
+      kommentieren, schließen
 
 ## Runde 1: gemeinsam, Claude läuft auf dem eigenen Rechner
 
@@ -20,11 +22,16 @@ Die übrigen kann auch Claude selbst aufrufen.
 - [ ] `/grill-with-docs` (N): Interview, daraus entstehen Glossar und ADRs
 - [ ] `/to-spec` (N): Spec als GitHub-Issue
 - [ ] `/to-tickets` (N): Spec in kleine, einzeln prüfbare Tickets aufteilen
+- [ ] Übung: Spec und Tickets auf GitHub ansehen, mit Labels, Unter-Issues und Blockierungen
 
 ### Automatische Prüfungen
 
 - [ ] CI mit GitHub Actions: Tests, Linting und Typprüfung bei jedem Pull Request
+- [ ] Dieselben Prüfungen lokal mit einem Befehl ausführbar machen und ihn in die `CLAUDE.md` eintragen
+- [ ] Übung: Workflow-Datei gemeinsam Zeile für Zeile durchgehen
 - [ ] Branch-Schutz für `main`: Merge nur über Pull Request mit grüner CI
+- [ ] Übung: Pull Request mit absichtlich fehlerhaftem Test öffnen, rote CI und gesperrten Merge
+      ansehen, Log lesen, Fehler beheben, grüne CI abwarten
 
 ### Umsetzen (je Ticket wiederholen, jeweils in frischer Sitzung)
 
@@ -32,7 +39,8 @@ Die übrigen kann auch Claude selbst aufrufen.
 - [ ] `/run`: Programm wirklich starten und gegen die Akzeptanzkriterien prüfen
 - [ ] `/matt-code-review`: Abgleich mit Spec und Projektstandards
 - [ ] `/code-review`: gezielte Fehlersuche
-- [ ] Pull Request öffnen, Beschreibung mit `/pr`
+- [ ] Befunde beheben und die Prüfungen wiederholen, bis nichts Wichtiges mehr offen ist
+- [ ] Pull Request öffnen, Beschreibung mit `/pr` und `Closes #<Ticket>`, damit der Merge das Ticket schließt
 - [ ] Bei Bedarf `/steward` (N): beobachtet den Pull Request, behebt CI-Fehler, mergt nicht
 - [ ] Merge durch den Nutzer
 
@@ -40,6 +48,8 @@ Die übrigen kann auch Claude selbst aufrufen.
 
 - [ ] `/security-review`: Sicherheitsprüfung vor dem Release, auf einem Branch mit offenen Änderungen
 - [ ] Release mit GitHub Actions: Version, Changelog, fertiges Paket
+- [ ] Programm selbst mit echten Karten benutzen, Fehler und Ideen als Issues notieren (Nutzer)
+- [ ] `/triage` (N): diese Issues prüfen und einordnen
 - [ ] `/retro` (N): Was verbessern wir vor Runde 2?
 
 ## Runde 2: automatisiert, Claude läuft auf einem Server von GitHub
