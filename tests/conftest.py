@@ -31,6 +31,7 @@ class Programm:
     def __init__(
         self, ordner: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
+        """Merkt sich den Kartenordner und die pytest-Helfer für Eingaben und Ausgaben."""
         self.ordner = ordner
         self._monkeypatch = monkeypatch
         self._capsys = capsys

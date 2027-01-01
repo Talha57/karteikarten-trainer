@@ -34,9 +34,10 @@ testpaths = ["tests"]
 line-length = 100
 
 # Regelgruppen: E/W = Stil, F = echte Fehler wie ungenutzte Importe, I = Reihenfolge der
-# Importe, B = typische Fehlerquellen, UP = veraltete Schreibweisen.
+# Importe, B = typische Fehlerquellen, UP = veraltete Schreibweisen, D1 = fehlende Docstrings an
+# allem Öffentlichen. Ob ein Docstring gut ist, beurteilt das Review (CODING_STANDARDS.md).
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "UP"]
+select = ["E", "W", "F", "I", "B", "UP", "D1"]
 
 # strict verlangt unter anderem Typangaben an jeder Funktion.
 [tool.mypy]

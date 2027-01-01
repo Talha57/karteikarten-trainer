@@ -22,6 +22,8 @@ Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`).
 - Den Merge nach `main` gibt immer der Nutzer frei, nie ein Agent.
 - `main` ist durch das GitHub-Ruleset „Protection“ geschützt: Änderungen nur über einen Branch und
   Pull Request mit grüner CI, auch reine Dokumentation.
+- Standards für Code, Kommentare und Tests stehen in `CODING_STANDARDS.md`: vor dem Schreiben von Code
+  und bei jedem Review lesen.
 - Alle Schritte stehen als Checkliste in `docs/ablauf.md`: vor der Arbeit den nächsten offenen
   Schritt nachlesen, Erledigtes dort abhaken.
 - Ein Merge mit neuer `version` in `pyproject.toml` veröffentlicht sofort ein Release (ADR 0017). Die Version
@@ -29,8 +31,9 @@ Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`).
 
 ## Stolperfallen
 
-- Die Pflicht-Checks im Ruleset heißen wie die CI-Jobs, z. B. `pruefen (3.14)`. Wer den Job oder die
-  Python-Versionen in `ci.yml` ändert, muss das Ruleset anpassen. Sonst wartet jeder Pull Request
+- Die Pflicht-Checks im Ruleset heißen wie die Jobs: `pruefen (3.14)`, `pruefen (3.15)` und
+  `pruefen-windows` aus `ci.yml`, `bauen` aus `release.yml`. Wer einen Job oder die Python-Versionen
+  ändert, muss das Ruleset anpassen. Sonst wartet jeder Pull Request
   auf einen Check, der nie kommt, oder ein neuer Job ist keine Pflicht.
 - Jeder Git-Worktree braucht eine eigene `.venv`. Mit der aus dem Hauptordner prüfen die Tests den Code
   von dort, weil das Projekt „editable“ installiert ist.

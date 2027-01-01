@@ -55,8 +55,8 @@ suchten die Review-Agents selbst nach Fehlern.
 - [x] `/security-review`: Sicherheitsprüfung vor dem Release, auf einem Branch mit offenen Änderungen
 - [x] Release mit GitHub Actions: Version, Changelog, fertiges Paket
 - [ ] Programm selbst mit echten Karten benutzen, Fehler und Ideen als Issues notieren (Nutzer)
-- [ ] `/triage` (N): diese Issues prüfen und einordnen
-- [ ] `/retro` (N): Was verbessern wir vor Runde 2?
+- [x] `/triage` (N): diese Issues prüfen und einordnen
+- [x] `/retro` (N): Was verbessern wir vor Runde 2?
 
 ## Runde 2: automatisiert, Claude läuft auf einem Server von GitHub
 
