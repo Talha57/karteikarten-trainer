@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from karten.lernstand import Lernstand
-from karten.sitzung import fuehre_sitzung, waehle_karten
+from karten.sitzung import TAGESGRENZE, fuehre_sitzung, waehle_karten
 from karten.stapel import Stapel, lies_stapel
 
 
@@ -114,6 +114,12 @@ def lerne(alle_stapel: list[Stapel], lernstand: Lernstand, heute: Callable[[], d
     karten = waehle_karten(alle_stapel, lernstand, heute())
     if karten:
         fuehre_sitzung(karten, lernstand, heute)
+    # Gibt es trotz leerer Auswahl noch neue Karten, kann nur die Tagesgrenze sie zurückhalten.
+    elif any(lernstand.hole(karte) is None for stapel in alle_stapel for karte in stapel.karten):
+        print(
+            f"Heute steht nichts mehr an: Die Tagesgrenze von {TAGESGRENZE} neuen Karten ist "
+            "erreicht. Weitere neue Karten folgen morgen."
+        )
     else:
         print("Heute steht nichts an.")
 

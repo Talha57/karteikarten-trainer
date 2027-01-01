@@ -4,7 +4,8 @@ Aufbau der Datei: außen die Stapel, darin die Fragen, darin der Stand der Karte
 zusammen sind das Erkennungsmerkmal einer Karte (ADR 0006)::
 
     {"git": {"Was ist ein Commit?": {
-        "faellig_am": "2027-01-02", "abstand_in_tagen": 1, "faktor_in_hundertsteln": 250}}}
+        "faellig_am": "2027-01-02", "abstand_in_tagen": 1, "faktor_in_hundertsteln": 250,
+        "zuerst_bewertet_am": "2027-01-01"}}}
 """
 
 import json
@@ -41,6 +42,18 @@ class Lernstand:
         self._staende.setdefault(karte.stapel, {})[karte.frage] = stand
         self._speichere()
 
+    def zaehle_erstmals_bewertete(self, tag: date) -> int:
+        """Zählt die Karten, die an diesem Tag ihre allererste Bewertung erhalten haben.
+
+        Gezählt werden alle Einträge, auch die von Karten, deren Datei inzwischen fehlt.
+        """
+        # sum zählt hier, weil True als 1 und False als 0 gilt.
+        return sum(
+            stand.zuerst_bewertet_am == tag
+            for fragen in self._staende.values()
+            for stand in fragen.values()
+        )
+
     def _speichere(self) -> None:
         """Schreibt den gesamten Lernstand in die Datei."""
         inhalt = {
@@ -63,6 +76,7 @@ def _zu_json(stand: Kartenstand) -> dict[str, str | int]:
         "faellig_am": stand.faellig_am.isoformat(),
         "abstand_in_tagen": stand.abstand,
         "faktor_in_hundertsteln": stand.faktor,
+        "zuerst_bewertet_am": stand.zuerst_bewertet_am.isoformat(),
     }
 
 
@@ -73,4 +87,5 @@ def _aus_json(werte: dict[str, str | int]) -> Kartenstand:
         faellig_am=date.fromisoformat(str(werte["faellig_am"])),
         abstand=int(werte["abstand_in_tagen"]),
         faktor=int(werte["faktor_in_hundertsteln"]),
+        zuerst_bewertet_am=date.fromisoformat(str(werte["zuerst_bewertet_am"])),
     )
