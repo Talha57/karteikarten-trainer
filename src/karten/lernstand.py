@@ -9,8 +9,11 @@ zusammen sind das Erkennungsmerkmal einer Karte (ADR 0006)::
 """
 
 import json
+import os
+from contextlib import suppress
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from karten.planung import Kartenstand
 from karten.stapel import Karte
@@ -18,29 +21,68 @@ from karten.stapel import Karte
 DATEINAME = ".lernstand.json"
 
 
+class LernstandFehler(Exception):
+    """Der Lernstand lässt sich nicht lesen oder speichern. Der Text ist die fertige Meldung."""
+
+
 class Lernstand:
     """Der Lernstand aller Karten eines Kartenordners. Jede Änderung wird sofort gespeichert."""
 
     def __init__(self, ordner: Path) -> None:
-        """Liest den Lernstand des Ordners. Fehlt die Datei, sind alle Karten neu."""
-        self._datei = ordner / DATEINAME
+        """Liest den Lernstand des Ordners. Fehlt die Datei, sind alle Karten neu.
+
+        Ist sie nicht lesbar oder beschädigt, entsteht ein ``LernstandFehler``. Ein leerer Ersatz
+        wäre gefährlich: Das nächste Speichern würde den alten Lernstand überschreiben (ADR 0011).
+        """
+        # resolve() ergibt den vollständigen Pfad für die Meldungen. Ist die Datei eine Verknüpfung,
+        # wird so beim Speichern ihr Ziel ersetzt und nicht die Verknüpfung selbst.
+        self._datei = (ordner / DATEINAME).resolve()
         # Äußerer Schlüssel: Name des Stapels, innerer: Frage.
         self._staende: dict[str, dict[str, Kartenstand]] = {}
-        if self._datei.exists():
+        try:
             self._staende = {
                 stapel: {frage: _aus_json(werte) for frage, werte in fragen.items()}
                 for stapel, fragen in json.loads(self._datei.read_text(encoding="utf-8")).items()
             }
+        except FileNotFoundError:
+            # Nur dieser Fall bedeutet "noch kein Lernstand". Eine Abfrage mit exists() wäre
+            # unsicher: Sie liefert auch dann False, wenn der Zugriff auf die Datei scheitert.
+            pass
+        except OSError as fehler:
+            raise LernstandFehler(
+                f"Der Lernstand ist nicht lesbar: {self._datei} ({fehler.strerror})"
+            ) from fehler
+        # Statt jeden Wert einzeln zu prüfen, gilt jeder Fehler beim Umwandeln als Schaden:
+        #   ValueError      kein UTF-8, kein gültiges JSON oder ein unmöglicher Wert
+        #   KeyError        ein Feld fehlt
+        #   TypeError       ein Wert hat den falschen Typ, z. B. Zahl statt Text
+        #   AttributeError  Liste oder Text statt eines Objekts, denn nur dicts haben items()
+        #   RecursionError  zu tief verschachtelt
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as fehler:
+            raise LernstandFehler(
+                f"Der Lernstand ist beschädigt: {self._datei}\n"
+                "Die Datei wurde nicht verändert. Repariere sie oder benenne sie um. "
+                "Ohne sie gelten alle Karten als neu."
+            ) from fehler
 
     def hole(self, karte: Karte) -> Kartenstand | None:
         """Gibt den Stand der Karte zurück, bei einer neuen Karte ``None``."""
         return self._staende.get(karte.stapel, {}).get(karte.frage)
 
     def setze(self, karte: Karte, stand: Kartenstand) -> None:
-        """Merkt sich den neuen Stand der Karte und speichert ihn sofort (ADR 0011)."""
+        """Merkt sich den neuen Stand der Karte und speichert ihn sofort (ADR 0011).
+
+        Misslingt das Speichern, entsteht ein ``LernstandFehler``.
+        """
         # setdefault legt für den ersten Eintrag eines Stapels ein leeres Verzeichnis an.
         self._staende.setdefault(karte.stapel, {})[karte.frage] = stand
-        self._speichere()
+        try:
+            self._speichere()
+        except KeyboardInterrupt:
+            # Strg+C traf mitten ins Speichern. Die Bewertung ist aber schon abgegeben, deshalb ein
+            # zweiter Versuch. Danach reicht raise das Strg+C weiter, damit die Sitzung endet.
+            self._speichere()
+            raise
 
     def zaehle_erstmals_bewertete(self, tag: date) -> int:
         """Zählt die Karten, die an diesem Tag ihre allererste Bewertung erhalten haben.
@@ -55,16 +97,44 @@ class Lernstand:
         )
 
     def _speichere(self) -> None:
-        """Schreibt den gesamten Lernstand in die Datei."""
+        """Schreibt den gesamten Lernstand in die Datei, ganz oder gar nicht.
+
+        Direktes Überschreiben würde die Datei zuerst leeren. Ein Abbruch danach hätte den Lernstand
+        zerstört. Deshalb entsteht daneben eine temporäre Datei, und erst wenn sie vollständig ist,
+        tritt sie in einem einzigen Schritt an die Stelle der alten.
+        """
         inhalt = {
             stapel: {frage: _zu_json(stand) for frage, stand in fragen.items()}
             for stapel, fragen in self._staende.items()
         }
         # ensure_ascii=False lässt Umlaute lesbar, statt sie als \u00fc zu schreiben.
         text = json.dumps(inhalt, ensure_ascii=False, indent=2)
-        # Dateinamen können unter Linux Zeichen enthalten, die UTF-8 nicht kennt. "backslashreplace"
-        # schreibt dafür z. B. \udce4. Das ist zugleich gültiges JSON und wird so zurückgelesen.
-        self._datei.write_text(text + "\n", encoding="utf-8", errors="backslashreplace")
+        # Derselbe Ordner ist nötig, weil das Ersetzen nur innerhalb eines Laufwerks unteilbar ist.
+        # Der Name ist fest, damit das nächste Speichern einen Rest nach einem Absturz überschreibt.
+        temporaer = self._datei.with_name(DATEINAME + ".tmp")
+        try:
+            # Dateinamen können unter Linux Zeichen enthalten, die UTF-8 nicht kennt.
+            # "backslashreplace" schreibt dafür z. B. \udce4. Das ist zugleich gültiges JSON und
+            # wird so zurückgelesen.
+            with temporaer.open("w", encoding="utf-8", errors="backslashreplace") as datei:
+                datei.write(text + "\n")
+                # Python und das Betriebssystem puffern Geschriebenes. flush() und fsync() bringen
+                # es auf die Platte, damit auch ein Stromausfall nach dem Ersetzen nichts zerstört.
+                datei.flush()
+                os.fsync(datei.fileno())
+            os.replace(temporaer, self._datei)
+        except OSError as fehler:
+            raise LernstandFehler(
+                f"Der Lernstand konnte nicht gespeichert werden: {self._datei} "
+                f"({fehler.strerror})\n"
+                "Die letzte Bewertung fehlt, alle früheren sind erhalten."
+            ) from fehler
+        finally:
+            # Räumt nach jedem Fehler auf, auch nach Strg+C. Nach dem Ersetzen gibt es die temporäre
+            # Datei nicht mehr, dafür steht missing_ok. Scheitert auch das Löschen, zählt der
+            # ursprüngliche Fehler, deshalb wird dieser hier mit suppress übergangen.
+            with suppress(OSError):
+                temporaer.unlink(missing_ok=True)
 
 
 def _zu_json(stand: Kartenstand) -> dict[str, str | int]:
@@ -80,12 +150,22 @@ def _zu_json(stand: Kartenstand) -> dict[str, str | int]:
     }
 
 
-def _aus_json(werte: dict[str, str | int]) -> Kartenstand:
-    """Das Gegenstück zu ``_zu_json``."""
-    # str() und int() ändern hier nichts. Sie sagen der Typprüfung, welcher Wert was ist.
+def _aus_json(werte: dict[str, Any]) -> Kartenstand:
+    """Das Gegenstück zu ``_zu_json``. Unbrauchbare Werte müssen hier einen Fehler auslösen."""
     return Kartenstand(
-        faellig_am=date.fromisoformat(str(werte["faellig_am"])),
-        abstand=int(werte["abstand_in_tagen"]),
-        faktor=int(werte["faktor_in_hundertsteln"]),
-        zuerst_bewertet_am=date.fromisoformat(str(werte["zuerst_bewertet_am"])),
+        faellig_am=date.fromisoformat(werte["faellig_am"]),
+        abstand=_pruefe_zahl(werte["abstand_in_tagen"]),
+        faktor=_pruefe_zahl(werte["faktor_in_hundertsteln"]),
+        zuerst_bewertet_am=date.fromisoformat(werte["zuerst_bewertet_am"]),
     )
+
+
+def _pruefe_zahl(wert: Any) -> int:
+    """Gibt den Wert zurück, wenn er eine ganze Zahl ab 1 ist, sonst entsteht ein ``ValueError``.
+
+    int(wert) wäre zu nachsichtig: Aus 2.7 würde stillschweigend 2. Der Vergleich mit type() statt
+    isinstance() schließt auch true und false aus, die in Python als 1 und 0 gelten.
+    """
+    if type(wert) is not int or wert < 1:
+        raise ValueError(f"Keine ganze Zahl ab 1: {wert!r}")
+    return wert

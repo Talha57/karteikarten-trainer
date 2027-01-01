@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
 
-from karten.lernstand import Lernstand
+from karten.lernstand import Lernstand, LernstandFehler
 from karten.sitzung import TAGESGRENZE, fuehre_sitzung, waehle_karten
 from karten.stapel import Stapel, lies_stapel
 
@@ -232,4 +232,12 @@ def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = dat
         return 0
     # Nur "lernen" kennt die Angabe "stapel". Bei anderen Befehlen liefert getattr deshalb None.
     stapelname = getattr(angaben, "stapel", None)
-    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, stapelname, heute)
+    try:
+        return fuehre_befehl_aus(angaben.befehl, angaben.ordner, stapelname, heute)
+    except LernstandFehler as fehler:
+        print(fehler, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        # Strg+C außerhalb einer Sitzung, z. B. beim Einlesen. 130 ist dafür der übliche Exit-Code.
+        print("\nAbgebrochen.", file=sys.stderr)
+        return 130

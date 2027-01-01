@@ -2,7 +2,7 @@
 
 Ablauf je Karte: Frage zeigen, auf Enter warten, Antwort zeigen, Bewertung einlesen, neuen Stand
 planen und speichern. Nicht gewusste Karten kommen am Ende wieder, ohne neue Planung. An jeder
-Eingabestelle beendet ``q`` die Sitzung (ADR 0007).
+Eingabestelle beendet ``q`` die Sitzung (ADR 0007). Strg+C und das Ende der Eingabe wirken genauso.
 """
 
 from collections import deque
@@ -66,7 +66,9 @@ def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[]
                 lernstand.setze(karte, plane(lernstand.hole(karte), bewertung, heute()))
             if bewertung is Bewertung.NOCHMAL:
                 offen.append((karte, True))
-    except SitzungBeendet:
+    # KeyboardInterrupt entsteht bei Strg+C, auch zwischen zwei Eingaben. EOFError löst input() aus,
+    # wenn keine Eingabe mehr kommen kann, z. B. nach Strg+Z und Enter (Linux: Strg+D).
+    except SitzungBeendet, KeyboardInterrupt, EOFError:
         print("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
     else:
         print("\nGeschafft, alle Karten dieser Sitzung sind gelernt.")
