@@ -4,7 +4,7 @@ Ablauf je Karte: Frage zeigen, auf Enter warten, Antwort zeigen, Bewertung einle
 planen und speichern. An jeder Eingabestelle beendet ``q`` die Sitzung (ADR 0007).
 """
 
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from datetime import date
 
 from karten.lernstand import Lernstand
@@ -38,12 +38,15 @@ def waehle_karten(alle_stapel: Iterable[Stapel], lernstand: Lernstand, heute: da
     return [karte for _, karte in faellige] + neue
 
 
-def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: date) -> None:
-    """Fragt die Karten nacheinander ab und speichert jede Bewertung sofort."""
+def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[], date]) -> None:
+    """Fragt die Karten nacheinander ab und speichert jede Bewertung sofort.
+
+    ``heute`` wird je Bewertung neu abgefragt: Nach Mitternacht zählt schon der neue Tag.
+    """
     try:
         for index, karte in enumerate(karten):
             bewertung = frage_ab(karte, verbleibend=len(karten) - index)
-            lernstand.setze(karte, plane(lernstand.hole(karte), bewertung, heute))
+            lernstand.setze(karte, plane(lernstand.hole(karte), bewertung, heute()))
     except SitzungBeendet:
         print("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
     else:

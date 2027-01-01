@@ -6,6 +6,7 @@ der Lernende sieht: Ausgabe, Fehlermeldungen und Exit-Code.
 """
 
 import io
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -39,13 +40,19 @@ class Programm:
         (self.ordner / name).write_text(inhalt, encoding="utf-8")
 
     def starte(
-        self, *argumente: str, eingabe: str = "", heute: date = date(2027, 1, 1)
+        self,
+        *argumente: str,
+        eingabe: str = "",
+        heute: date | Callable[[], date] = date(2027, 1, 1),
     ) -> Ergebnis:
-        """Führt einen Befehl aus. Der aktuelle Ordner ist dabei der Kartenordner."""
+        """Führt einen Befehl aus. Der aktuelle Ordner ist dabei der Kartenordner.
+
+        ``heute`` ist ein festes Datum oder eine Funktion, falls das Datum unterwegs wechseln soll.
+        """
         self._monkeypatch.chdir(self.ordner)
         # StringIO verhält sich wie eine Datei. So liest input() den Text statt der Tastatur.
         self._monkeypatch.setattr("sys.stdin", io.StringIO(eingabe))
-        exit_code = main(argumente, heute=heute)
+        exit_code = main(argumente, heute=(lambda: heute) if isinstance(heute, date) else heute)
         # capsys fängt alles ab, was seit dem letzten Aufruf ausgegeben wurde.
         ausgabe, fehler = self._capsys.readouterr()
         return Ergebnis(exit_code, ausgabe, fehler)

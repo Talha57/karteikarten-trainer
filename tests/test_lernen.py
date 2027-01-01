@@ -99,6 +99,35 @@ def test_bewertete_karte_ist_am_naechsten_tag_faellig(programm: Programm, ziffer
     assert reihenfolge(programm.starte("lernen", eingabe="q\n", heute=TAG_2)) == ["A"]
 
 
+def test_nach_mitternacht_zaehlt_der_tag_der_bewertung(programm: Programm) -> None:
+    """Wird eine Karte erst nach Mitternacht bewertet, ist sie am Tag darauf fällig."""
+    programm.schreibe("git.md", karten("A"))
+    # Beim Start der Sitzung gilt noch der erste Tag, bei jeder späteren Abfrage der zweite.
+    tage = iter([TAG_1])
+
+    programm.starte("lernen", eingabe=GUT, heute=lambda: next(tage, TAG_2))
+
+    assert zaehle(programm, TAG_2) == [["git", "0", "0", "1"]]
+    assert zaehle(programm, TAG_3) == [["git", "1", "0", "1"]]
+
+
+def test_nicht_darstellbarer_dateiname_zerstoert_den_lernstand_nicht(programm: Programm) -> None:
+    """Unter Linux kann ein Dateiname Bytes enthalten, die kein UTF-8 sind.
+
+    Python stellt sie als einzelne „Surrogate“ dar, die sich nicht als UTF-8 speichern lassen.
+    """
+    programm.schreibe("a.md", karten("A"))
+    try:
+        programm.schreibe("b\udce4.md", karten("B"))
+    except OSError, UnicodeError:
+        pytest.skip("Dieses Dateisystem erlaubt solche Namen nicht.")
+
+    ergebnis = programm.starte("lernen", eingabe=GUT * 2)
+
+    assert ergebnis.exit_code == 0
+    assert [zeile[1:] for zeile in zaehle(programm, TAG_1)] == [["0", "0", "1"]] * 2
+
+
 @pytest.mark.parametrize("ungueltig", ["5", "0", "x", "", "33", "²"])
 def test_ungueltige_bewertung_fragt_erneut(programm: Programm, ungueltig: str) -> None:
     """Gespeichert wird nichts, bis eine gültige Bewertung kommt."""

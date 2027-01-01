@@ -7,7 +7,7 @@ Argumente auswerten und startet den gewählten Befehl. Ohne Befehl erscheint die
 import argparse
 import io
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
 
@@ -86,7 +86,7 @@ def ergaenze_hilfe_option(parser: argparse.ArgumentParser) -> argparse._Argument
     return optionen
 
 
-def fuehre_befehl_aus(befehl: str, ordner: Path, heute: date) -> int:
+def fuehre_befehl_aus(befehl: str, ordner: Path, heute: Callable[[], date]) -> int:
     """Liest den Kartenordner ein, startet den Befehl und liefert den Exit-Code."""
     if not ordner.is_dir():
         # Fehler gehen nach stderr, damit sie beim Umleiten der Ausgabe sichtbar bleiben.
@@ -102,13 +102,13 @@ def fuehre_befehl_aus(befehl: str, ordner: Path, heute: date) -> int:
     if befehl == "lernen":
         lerne(alle_stapel, lernstand, heute)
     else:
-        print(formatiere_uebersicht(alle_stapel, lernstand, heute))
+        print(formatiere_uebersicht(alle_stapel, lernstand, heute()))
     return 0
 
 
-def lerne(alle_stapel: list[Stapel], lernstand: Lernstand, heute: date) -> None:
+def lerne(alle_stapel: list[Stapel], lernstand: Lernstand, heute: Callable[[], date]) -> None:
     """Startet eine Sitzung oder meldet, dass nichts ansteht."""
-    karten = waehle_karten(alle_stapel, lernstand, heute)
+    karten = waehle_karten(alle_stapel, lernstand, heute())
     if karten:
         fuehre_sitzung(karten, lernstand, heute)
     else:
@@ -139,11 +139,12 @@ def formatiere_uebersicht(alle_stapel: list[Stapel], lernstand: Lernstand, heute
     return "\n".join(f"{name:<{breite}}  {f:>6}  {n:>6}  {g:>6}" for name, f, n, g in tabelle)
 
 
-def main(argumente: Sequence[str] | None = None, heute: date | None = None) -> int:
+def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = date.today) -> int:
     """Startet das Programm und gibt den Exit-Code zurück (0 = Erfolg).
 
     Ohne ``argumente`` liest argparse die Angaben aus der Befehlszeile. Tests können stattdessen
-    eine eigene Liste übergeben und mit ``heute`` das Datum festlegen. Sonst gilt das heutige Datum
+    eine eigene Liste übergeben und mit ``heute`` das Datum festlegen. ``heute`` ist eine
+    Funktion, weil eine Sitzung über Mitternacht gehen kann. Ohne Angabe gilt das heutige Datum
     nach Ortszeit.
     """
     # Umgeleitete Ausgaben nutzen unter Windows mit Python 3.14 eine Kodierung, die viele Zeichen
@@ -157,4 +158,4 @@ def main(argumente: Sequence[str] | None = None, heute: date | None = None) -> i
     if angaben.befehl is None:
         parser.print_help()
         return 0
-    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, heute or date.today())
+    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, heute)

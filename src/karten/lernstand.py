@@ -48,7 +48,9 @@ class Lernstand:
         }
         # ensure_ascii=False lässt Umlaute lesbar, statt sie als \u00fc zu schreiben.
         text = json.dumps(inhalt, ensure_ascii=False, indent=2)
-        self._datei.write_text(text + "\n", encoding="utf-8")
+        # Dateinamen können unter Linux Zeichen enthalten, die UTF-8 nicht kennt. "backslashreplace"
+        # schreibt dafür z. B. \udce4. Das ist zugleich gültiges JSON und wird so zurückgelesen.
+        self._datei.write_text(text + "\n", encoding="utf-8", errors="backslashreplace")
 
 
 def _zu_json(stand: Kartenstand) -> dict[str, str]:
