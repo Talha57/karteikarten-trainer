@@ -216,7 +216,17 @@ def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = dat
         sys.stdout.reconfigure(errors="replace")
 
     parser = erstelle_parser()
-    angaben = parser.parse_args(argumente)
+    # parse_known_args gibt Überzähliges als Liste zurück. parse_args würde stattdessen mit einer
+    # englischen Meldung abbrechen, die den wahrscheinlichsten Grund nicht nennt.
+    angaben, ueberzaehlig = parser.parse_known_args(argumente)
+    if ueberzaehlig:
+        print(
+            f"Unbekannte Angabe: {' '.join(ueberzaehlig)}\n"
+            "Ein Stapelname mit Leerzeichen gehört in Anführungszeichen.",
+            file=sys.stderr,
+        )
+        # 2 ist auch bei argparse der Exit-Code für falsche Angaben.
+        return 2
     if angaben.befehl is None:
         parser.print_help()
         return 0

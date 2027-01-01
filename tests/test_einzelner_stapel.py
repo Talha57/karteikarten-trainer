@@ -109,3 +109,14 @@ def test_meldungen_gelten_nur_fuer_den_gewaehlten_stapel(programm: Programm) -> 
 
     assert "Geschafft, alle Karten dieser Sitzung sind gelernt." in gelernt.ausgabe
     assert "Heute steht im Stapel „git“ nichts an." in nichts_mehr.ausgabe
+
+
+def test_vergessene_anfuehrungszeichen_werden_erklaert(programm: Programm) -> None:
+    """Ohne sie kommt ein Name mit Leerzeichen als mehrere Angaben an."""
+    programm.schreibe("Mein Stapel.md", karten("A"))
+
+    ergebnis = programm.starte("lernen", "Mein", "Stapel")
+
+    assert ergebnis.exit_code == 2
+    assert "Unbekannte Angabe: Stapel" in ergebnis.fehler
+    assert "Anführungszeichen" in ergebnis.fehler
