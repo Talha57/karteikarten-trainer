@@ -17,6 +17,13 @@ python -m pip install .
 
 Unter Linux und macOS heißt der vorletzte Befehl `source .venv/bin/activate`.
 
+Meldet PowerShell, dass die Ausführung von Skripts deaktiviert ist, erlaubt dieser Befehl sie nur für das
+offene Fenster. Danach das Aktivieren wiederholen:
+
+```powershell
+Set-ExecutionPolicy -Scope Process RemoteSigned
+```
+
 Der Befehl `karten` steht zur Verfügung, solange die virtuelle Umgebung aktiviert ist. In einem neuen
 Terminal muss sie erneut aktiviert werden.
 
