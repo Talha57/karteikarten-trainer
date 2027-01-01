@@ -3,8 +3,27 @@
 Ein Terminalprogramm, das Lernkarten aus Markdown-Dateien abfragt und per Spaced Repetition
 berechnet, wann welche Karte wieder an der Reihe ist.
 
-Das Projekt steht am Anfang: Der Befehl `karten` lässt sich installieren, zeigt aber bisher nur seine
-Hilfe an. Der geplante Ablauf steht in [docs/ablauf.md](docs/ablauf.md).
+Das Projekt steht am Anfang: Bisher zählt `karten status` die Karten, das Lernen selbst folgt noch.
+Der geplante Ablauf steht in [docs/ablauf.md](docs/ablauf.md).
+
+## Benutzung
+
+Karten stehen in gewöhnlichen Markdown-Dateien. Jede Überschrift der Ebene `##` ist eine Frage, der
+Text darunter die Antwort:
+
+```markdown
+# Git-Begriffe
+
+## Was ist ein Commit?
+
+Ein gespeicherter Stand des Projekts.
+```
+
+Jede `.md`-Datei direkt im Kartenordner ist ein Stapel, ausgenommen `README.md`. Das Programm verändert
+diese Dateien nie.
+
+`karten status` zeigt je Stapel und insgesamt, wie viele Karten fällig, neu und vorhanden sind. Ohne
+weitere Angabe gilt der aktuelle Ordner, mit `karten status --ordner PFAD` ein anderer.
 
 ## Entwicklung
 
