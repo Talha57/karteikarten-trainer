@@ -49,8 +49,10 @@ def ist_dran(programm: Programm, heute: date) -> bool:
     ("bewertungen", "erwartet"),
     [
         ([GUT] * 4, [1, 6, 15, 38]),
-        ([EINFACH] * 3, [1, 6, 17]),
-        ([SCHWER] * 3, [1, 6, 13]),
+        # Die ersten drei Werte stehen im Ticket. Durch das Aufrunden passen sie aber auch zu leicht
+        # falschen Faktoren, erst die beiden weiteren legen +0,10 und -0,14 eindeutig fest.
+        ([EINFACH] * 5, [1, 6, 17, 50, 150]),
+        ([SCHWER] * 5, [1, 6, 13, 26, 47]),
     ],
     ids=["gut", "einfach", "schwer"],
 )
@@ -73,10 +75,12 @@ def test_nochmal_beginnt_wieder_mit_einem_tag_und_behaelt_den_faktor() -> None:
 def test_faktor_sinkt_nie_unter_den_mindestwert() -> None:
     """Nach vielen Bewertungen mit Schwer gilt der Faktor 1,3: 6 × 1,3 = 7,8, aufgerundet 8.
 
+    Die Folge ist so lang, weil die 8 allein auch zu einem Faktor von 1,2 passen würde.
+
     Nochmal setzt den Abstand zurück, ohne den Faktor zu ändern. So lässt er sich an einem kleinen
     Abstand ablesen.
     """
-    assert abstaende(*[SCHWER] * 20, NOCHMAL, GUT, GUT)[-3:] == [1, 6, 8]
+    assert abstaende(*[SCHWER] * 20, NOCHMAL, *[GUT] * 6)[-7:] == [1, 6, 8, 11, 15, 20, 26]
 
 
 def test_verspaetete_bewertung_aendert_den_abstand_nicht() -> None:
