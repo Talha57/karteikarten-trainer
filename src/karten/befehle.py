@@ -92,7 +92,10 @@ def fuehre_befehl_aus(befehl: str, ordner: Path, heute: Callable[[], date]) -> i
         # Fehler gehen nach stderr, damit sie beim Umleiten der Ausgabe sichtbar bleiben.
         print(f"Kartenordner nicht gefunden: {ordner}", file=sys.stderr)
         return 1
-    alle_stapel = lies_stapel(ordner)
+    alle_stapel, meldungen = lies_stapel(ordner)
+    for meldung in meldungen:
+        # Fehler in Kartendateien sind harmlos: melden und mit den übrigen Karten weitermachen.
+        print(meldung, file=sys.stderr)
     if not alle_stapel:
         # resolve() macht aus "." den vollständigen Pfad, damit klar ist, wo gesucht wurde.
         print(f"Keine Stapel gefunden in: {ordner.resolve()}")
