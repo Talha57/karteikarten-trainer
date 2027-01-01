@@ -18,6 +18,11 @@ from pathlib import Path
 #   (?P<frage>.*)  der Rest der Zeile ist die Frage
 KARTENBEGINN = re.compile(r"[ ]{0,3}##(?:[ \t]|$)(?P<frage>.*)")
 
+# Markdown erlaubt Rauten auch am Ende einer Überschrift: "## Frage? ##". Sie sind nur Verzierung.
+# Davor muss ein Leerzeichen stehen, damit "Was ist C#" vollständig bleibt. Mit "^" passt das Muster
+# auch, wenn außer den Rauten gar nichts da ist.
+SCHLIESSENDE_RAUTEN = re.compile(r"(?:^|[ \t]+)#+$")
+
 # Erkennt die Zeile, die einen Codeblock öffnet oder schließt:
 #   [ ]*                   Einrückung, ihre erlaubte Tiefe prüfen die Funktionen unten
 #   (?P<zaun>`{3,}|~{3,})  der "Zaun": mindestens drei Backticks oder drei Tilden
@@ -78,9 +83,15 @@ def lies_stapel(ordner: Path) -> tuple[list[Stapel], list[str]]:
             # Ohne lesbaren Text gibt es keine Zeilennummer und keinen Stapel.
             meldungen.append(f"{datei.name}: Datei übersprungen, sie ist nicht als UTF-8 lesbar.")
             continue
-        karten, fehler = lies_karten(datei.stem, text)
+        except OSError as fehler:
+            # Zum Beispiel von einem anderen Programm gesperrt oder ohne Leserecht.
+            meldungen.append(
+                f"{datei.name}: Datei übersprungen, sie ist nicht lesbar ({fehler.strerror})."
+            )
+            continue
+        karten, kartenfehler = lies_karten(datei.stem, text)
         alle_stapel.append(Stapel(datei.stem, karten))
-        meldungen += [f"{datei.name}, {meldung}" for meldung in fehler]
+        meldungen += [f"{datei.name}, {meldung}" for meldung in kartenfehler]
     return alle_stapel, meldungen
 
 
@@ -120,7 +131,8 @@ def lies_karten(stapel: str, text: str) -> tuple[list[Karte], list[str]]:
         elif neuer_block := oeffnet_codeblock(ohne_tabs):
             codeblock = neuer_block
         elif treffer := KARTENBEGINN.match(zeile):
-            abschnitte.append((nummer, treffer["frage"].strip(), []))
+            frage = SCHLIESSENDE_RAUTEN.sub("", treffer["frage"].strip())
+            abschnitte.append((nummer, frage, []))
             # Die Überschrift selbst gehört nicht zur Antwort.
             continue
         if abschnitte:

@@ -3,6 +3,9 @@
 Meldungen stehen auf stderr (``ergebnis.fehler``), damit sie sich nicht mit der Übersicht mischen.
 """
 
+import errno
+from pathlib import Path
+
 import pytest
 from conftest import Ergebnis, Programm
 
@@ -145,3 +148,49 @@ def test_alle_fehler_werden_gemeldet(programm: Programm) -> None:
         "c.md, Zeile 1",
     ]
     assert tabelle(ergebnis) == [["a", "0", "1", "1"], ["c", "0", "0", "0"]]
+
+
+def test_nicht_zu_oeffnende_datei_wird_gemeldet(
+    programm: Programm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ist eine Datei gesperrt oder fehlt das Leserecht, funktionieren die übrigen Stapel.
+
+    Echte Sperren gibt es nicht auf jedem System, deshalb lehnt hier ein Ersatz das Lesen ab.
+    """
+    programm.schreibe("gesperrt.md", "## Frage?\nAntwort.\n")
+    programm.schreibe("git.md", "## Frage?\nAntwort.\n")
+    echtes_lesen = Path.read_text
+
+    def lies(pfad: Path, *, encoding: str) -> str:
+        if pfad.name == "gesperrt.md":
+            raise PermissionError(errno.EACCES, "Zugriff verweigert")
+        return echtes_lesen(pfad, encoding=encoding)
+
+    monkeypatch.setattr(Path, "read_text", lies)
+
+    ergebnis = programm.starte("status")
+
+    assert ergebnis.exit_code == 0
+    assert "gesperrt.md" in ergebnis.fehler
+    assert "Zugriff verweigert" in ergebnis.fehler
+    assert [zeile.split()[0] for zeile in ergebnis.ausgabe.splitlines()] == [
+        "Stapel",
+        "git",
+        "Summe",
+    ]
+
+
+def test_rauten_am_ende_gehoeren_nicht_zur_frage(programm: Programm) -> None:
+    """„## Frage? ##“ ist in Markdown dieselbe Überschrift wie „## Frage?“."""
+    programm.schreibe(
+        "git.md",
+        "## Frage? ##\nAntwort.\n## Frage?\nDoppelt.\n## ##\nOhne Frage.\n"
+        "## Was ist C#\nSprache.\n",
+    )
+
+    ergebnis = programm.starte("lernen", eingabe="\n3\nq\n")
+
+    assert "\nFrage?\n" in ergebnis.ausgabe
+    assert "\nWas ist C#\n" in ergebnis.ausgabe
+    assert "git.md, Zeile 3" in ergebnis.fehler
+    assert "git.md, Zeile 5" in ergebnis.fehler
