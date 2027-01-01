@@ -28,7 +28,7 @@ Die übrigen kann auch Claude selbst aufrufen.
 
 - [x] Minimalgerüst anlegen: installierbares `karten`, das nur seine Hilfe anzeigt, und ein Test dazu.
       Ohne Code hätte die CI nichts zu prüfen
-- [ ] CI mit GitHub Actions: Tests, Linting und Typprüfung bei jedem Pull Request
+- [x] CI mit GitHub Actions: Tests, Linting und Typprüfung bei jedem Pull Request
 - [x] Dieselben Prüfungen lokal mit einem Befehl ausführbar machen und ihn in die `CLAUDE.md` eintragen
 - [ ] Übung: Workflow-Datei gemeinsam Zeile für Zeile durchgehen
 - [ ] Branch-Schutz für `main`: Merge nur über Pull Request mit grüner CI
