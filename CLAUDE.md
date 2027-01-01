@@ -20,11 +20,16 @@ Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`).
 - Commits nur mit der GitHub-Noreply-Adresse. Sie steht in der lokalen Git-Konfiguration und muss
   nach einem neuen Klonen wieder gesetzt werden (`git config user.email`).
 - Den Merge nach `main` gibt immer der Nutzer frei, nie ein Agent.
+- `main` ist durch das GitHub-Ruleset „Protection“ geschützt: Änderungen nur über einen Branch und
+  Pull Request mit grüner CI, auch reine Dokumentation.
 - Alle Schritte stehen als Checkliste in `docs/ablauf.md`: vor der Arbeit den nächsten offenen
   Schritt nachlesen, Erledigtes dort abhaken.
 
 ## Stolperfallen
 
+- Die Pflicht-Checks im Ruleset heißen wie die CI-Jobs, z. B. `pruefen (3.14)`. Wer den Job oder die
+  Python-Versionen in `ci.yml` ändert, muss das Ruleset anpassen. Sonst wartet jeder Pull Request
+  auf einen Check, der nie kommt, oder ein neuer Job ist keine Pflicht.
 - Matts Review-Skill heißt auf diesem Rechner `matt-code-review`. Seine Skills `implement` und
   `implement-spec` rufen `code-review` auf und landen damit beim eingebauten Skill. Der prüft auf
   Fehler, aber nicht gezielt gegen die Spec. Deshalb zusätzlich `matt-code-review` ausführen.
