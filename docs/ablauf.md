@@ -10,8 +10,8 @@ Die übrigen kann auch Claude selbst aufrufen.
 - [x] Projektordner, Git und Grunddateien anlegen
 - [x] GitHub-Noreply-Adresse für dieses Projekt einstellen
 - [x] Erster Commit und öffentliches GitHub-Repository
-- [ ] Auf GitHub unter *Settings → Emails* „Keep my email addresses private“ aktivieren (Nutzer)
-- [ ] `/setup-matt-pocock-skills` (N): Issue-Tracker, Labels und Ablage der Dokumente festlegen
+- [x] Auf GitHub unter *Settings → Emails* „Keep my email addresses private“ aktivieren (Nutzer)
+- [x] `/setup-matt-pocock-skills` (N): Issue-Tracker, Labels und Ablage der Dokumente festlegen
 
 ## Runde 1: gemeinsam, Claude läuft auf dem eigenen Rechner
 
@@ -48,6 +48,11 @@ Die übrigen kann auch Claude selbst aufrufen.
 
 - [ ] Claude-GitHub-App für dieses Repository installieren (Nutzer)
 - [ ] `claude setup-token` ausführen und als Secret `CLAUDE_CODE_OAUTH_TOKEN` hinterlegen (Nutzer)
+- [ ] Benötigte Skills ins Repository nach `.claude/skills/` kopieren, mindestens `tdd`, `codebase-design`,
+      `matt-code-review` und `pr`: Der Runner kennt nur, was im Repository liegt. Lizenzhinweis von
+      Matt Pocock mit ablegen, weil das Repository öffentlich ist
+- [ ] Nötige Regeln aus der globalen `CLAUDE.md` in die `CLAUDE.md` des Projekts übernehmen, ohne
+      Persönliches. Auch der Schutz-Hook fehlt auf dem Runner: entscheiden, ob er gebraucht wird
 - [ ] Workflow „Umsetzen“: startet bei einem bestimmten Label am Issue und öffnet einen Pull Request
 - [ ] Workflow „Review“: zweiter Agent vergleicht den Pull Request mit der Spec
 - [ ] Grenzen setzen: Zeitlimit, Höchstzahl an Schritten und Nachbesserungen, minimale Rechte

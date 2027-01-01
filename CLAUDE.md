@@ -19,3 +19,19 @@ Repetition plant. Zugleich Übungsprojekt für einen vollständigen Agentic-Engi
 - Matts Review-Skill heißt auf diesem Rechner `matt-code-review`. Seine Skills `implement` und
   `implement-spec` rufen `code-review` auf und landen damit beim eingebauten Skill. Der prüft auf
   Fehler, aber nicht gezielt gegen die Spec. Deshalb zusätzlich `matt-code-review` ausführen.
+
+## Agent skills
+
+### Issue tracker
+
+Spec und Tickets liegen als GitHub Issues in `Talha57/karteikarten-trainer`, Zugriff über `gh`.
+Siehe `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Die fünf Standard-Labels mit unveränderten Namen. Siehe `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: ein `GLOSSARY.md` im Hauptordner und ADRs in `docs/adr/`.
+Siehe `docs/agents/domain.md`.
