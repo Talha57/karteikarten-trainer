@@ -4,8 +4,8 @@
 
 Projektgerüst und öffentliches GitHub-Repository existieren. Die Anforderungen sind im
 Interview (`/grill-with-docs`) geklärt, Ergebnisse stehen in `GLOSSARY.md` und `docs/adr/`. Die
-Spec ist Issue #3, die Tickets sind #4 bis #12. Das Minimalgerüst steht: `karten`
-zeigt nur seine Hilfe. Alle Schritte und ihr Stand: `docs/ablauf.md`.
+Spec ist Issue #3, die Tickets sind #4 bis #12. Ticket #4 ist umgesetzt:
+`karten status` zählt Karten, einen Lernstand gibt es noch nicht. Alle Schritte und ihr Stand: `docs/ablauf.md`.
 
 Tickets der Nummer nach umsetzen, obwohl #7 bis #12 nur von #6 abhängen: Sie ändern ähnliche
 Stellen im Code, parallele Branches kämen sich in die Quere.
