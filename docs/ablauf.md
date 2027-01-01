@@ -22,14 +22,14 @@ Die übrigen kann auch Claude selbst aufrufen.
 - [x] `/grill-with-docs` (N): Interview, daraus entstehen Glossar und ADRs
 - [x] `/to-spec` (N): Spec als GitHub-Issue (#3)
 - [x] `/to-tickets` (N): Spec in kleine, einzeln prüfbare Tickets aufteilen (#4 bis #12)
-- [ ] Übung: Spec und Tickets auf GitHub ansehen, mit Labels, Unter-Issues und Blockierungen
+- [x] Übung: Spec und Tickets auf GitHub ansehen, mit Labels, Unter-Issues und Blockierungen
 
 ### Automatische Prüfungen
 
-- [ ] Minimalgerüst anlegen: installierbares `karten`, das nur seine Hilfe anzeigt, und ein Test dazu.
+- [x] Minimalgerüst anlegen: installierbares `karten`, das nur seine Hilfe anzeigt, und ein Test dazu.
       Ohne Code hätte die CI nichts zu prüfen
 - [ ] CI mit GitHub Actions: Tests, Linting und Typprüfung bei jedem Pull Request
-- [ ] Dieselben Prüfungen lokal mit einem Befehl ausführbar machen und ihn in die `CLAUDE.md` eintragen
+- [x] Dieselben Prüfungen lokal mit einem Befehl ausführbar machen und ihn in die `CLAUDE.md` eintragen
 - [ ] Übung: Workflow-Datei gemeinsam Zeile für Zeile durchgehen
 - [ ] Branch-Schutz für `main`: Merge nur über Pull Request mit grüner CI
 - [ ] Übung: Pull Request mit absichtlich fehlerhaftem Test öffnen, rote CI und gesperrten Merge
