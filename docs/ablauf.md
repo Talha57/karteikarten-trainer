@@ -32,7 +32,7 @@ Die übrigen kann auch Claude selbst aufrufen.
 - [x] Dieselben Prüfungen lokal mit einem Befehl ausführbar machen und ihn in die `CLAUDE.md` eintragen
 - [x] Übung: Workflow-Datei gemeinsam Zeile für Zeile durchgehen
 - [x] Branch-Schutz für `main`: Merge nur über Pull Request mit grüner CI
-- [ ] Übung: Pull Request mit absichtlich fehlerhaftem Test öffnen, rote CI und gesperrten Merge
+- [x] Übung: Pull Request mit absichtlich fehlerhaftem Test öffnen, rote CI und gesperrten Merge
       ansehen, Log lesen, Fehler beheben, grüne CI abwarten
 
 ### Umsetzen (je Ticket wiederholen, jeweils in frischer Sitzung)
