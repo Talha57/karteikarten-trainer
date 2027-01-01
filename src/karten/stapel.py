@@ -3,7 +3,8 @@
 Ablauf: ``lies_stapel`` sucht die Kartendateien und übergibt jeden Text an ``lies_karten``. Dort
 wird Zeile für Zeile nach Überschriften der Ebene ``##`` gesucht, denn jede beginnt eine Karte
 (ADR 0001). Codeblöcke werden dabei übersprungen. Die Dateien werden nur gelesen, nie verändert
-(ADR 0004).
+(ADR 0004). Fehlerhaftes wird übersprungen und als Meldung zurückgegeben (ADR 0011). Ausgegeben
+werden die Meldungen vom Aufrufer, dieses Modul schreibt nichts ins Terminal.
 """
 
 import re
@@ -59,15 +60,28 @@ class Codeblock:
     einrueckung: int
 
 
-def lies_stapel(ordner: Path) -> list[Stapel]:
-    """Liest alle Stapel im Kartenordner, nach Namen sortiert."""
-    # "utf-8-sig" liest gewöhnliches UTF-8 und entfernt ein BOM am Dateianfang. Sonst stünde es vor
-    # dem ersten "##", und die erste Karte würde nicht erkannt.
-    return [
-        Stapel(datei.stem, lies_karten(datei.stem, datei.read_text(encoding="utf-8-sig")))
-        for datei in sorted(ordner.iterdir())
-        if ist_kartendatei(datei)
-    ]
+def lies_stapel(ordner: Path) -> tuple[list[Stapel], list[str]]:
+    """Liest alle Stapel im Kartenordner, nach Namen sortiert.
+
+    Der zweite Rückgabewert enthält je Fehler eine Meldung mit Dateiname, Zeile und Grund.
+    """
+    alle_stapel: list[Stapel] = []
+    meldungen: list[str] = []
+    for datei in sorted(ordner.iterdir()):
+        if not ist_kartendatei(datei):
+            continue
+        # "utf-8-sig" liest gewöhnliches UTF-8 und entfernt ein BOM am Dateianfang. Sonst stünde es
+        # vor dem ersten "##", und die erste Karte würde nicht erkannt.
+        try:
+            text = datei.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            # Ohne lesbaren Text gibt es keine Zeilennummer und keinen Stapel.
+            meldungen.append(f"{datei.name}: Datei übersprungen, sie ist nicht als UTF-8 lesbar.")
+            continue
+        karten, fehler = lies_karten(datei.stem, text)
+        alle_stapel.append(Stapel(datei.stem, karten))
+        meldungen += [f"{datei.name}, {meldung}" for meldung in fehler]
+    return alle_stapel, meldungen
 
 
 def ist_kartendatei(pfad: Path) -> bool:
@@ -79,15 +93,20 @@ def ist_kartendatei(pfad: Path) -> bool:
     return pfad.is_file() and pfad.suffix.lower() == ".md" and pfad.name.lower() != "readme.md"
 
 
-def lies_karten(stapel: str, text: str) -> list[Karte]:
-    """Findet alle Karten im Text einer Kartendatei. ``stapel`` ist der Name des Stapels."""
-    # Je Karte die Frage und die Zeilen darunter. Zeilen vor der ersten Karte entfallen.
-    abschnitte: list[tuple[str, list[str]]] = []
+def lies_karten(stapel: str, text: str) -> tuple[list[Karte], list[str]]:
+    """Findet alle Karten im Text einer Kartendatei. ``stapel`` ist der Name des Stapels.
+
+    Der zweite Rückgabewert enthält die Meldungen zu übersprungenen Karten, noch ohne Dateinamen.
+    """
+    # Je Karte die Zeilennummer der Überschrift, die Frage und die Zeilen darunter. Auch ein "##"
+    # ohne Text beginnt einen Abschnitt, sonst fiele sein Text an die Antwort der Karte davor.
+    # Zeilen vor der ersten Karte entfallen.
+    abschnitte: list[tuple[int, str, list[str]]] = []
     # Der Codeblock, in dem die aktuelle Zeile steht, oder None außerhalb von Codeblöcken.
     codeblock: Codeblock | None = None
     # Nicht splitlines(): Das trennt auch an seltenen Zeichen wie dem Seitenvorschub, die in
-    # Markdown keine neue Zeile beginnen.
-    for zeile in text.split("\n"):
+    # Markdown keine neue Zeile beginnen. Gezählt wird ab 1 wie in einem Texteditor.
+    for nummer, zeile in enumerate(text.split("\n"), start=1):
         # Markdown zählt Einrückungen in Leerzeichen und einen Tabulator bis zur nächsten
         # Viererspalte. Die Umwandlung dient nur dem Erkennen, die Frage bleibt unverändert.
         ohne_tabs = zeile.expandtabs(4)
@@ -101,12 +120,33 @@ def lies_karten(stapel: str, text: str) -> list[Karte]:
         elif neuer_block := oeffnet_codeblock(ohne_tabs):
             codeblock = neuer_block
         elif treffer := KARTENBEGINN.match(zeile):
-            abschnitte.append((treffer["frage"].strip(), []))
+            abschnitte.append((nummer, treffer["frage"].strip(), []))
             # Die Überschrift selbst gehört nicht zur Antwort.
             continue
         if abschnitte:
-            abschnitte[-1][1].append(zeile)
-    return [Karte(stapel, frage, verbinde_antwort(zeilen)) for frage, zeilen in abschnitte]
+            abschnitte[-1][2].append(zeile)
+
+    karten: list[Karte] = []
+    meldungen: list[str] = []
+    # Zu jeder Frage die Zeile ihrer Karte. Nur gültige Karten stehen darin: Fehlt der ersten die
+    # Antwort, soll eine spätere mit derselben Frage zählen und nicht als doppelt gelten.
+    zeile_der_frage: dict[str, int] = {}
+    for nummer, frage, zeilen in abschnitte:
+        antwort = verbinde_antwort(zeilen)
+        if not frage:
+            meldungen.append(f"Zeile {nummer}: Übersprungen, hinter „##“ steht kein Text.")
+        elif not antwort:
+            meldungen.append(f"Zeile {nummer}: Übersprungen, keine Antwort zur Frage „{frage}“.")
+        elif frage in zeile_der_frage:
+            # Der Lernstand könnte die beiden Karten nicht unterscheiden (ADR 0006).
+            meldungen.append(
+                f"Zeile {nummer}: Übersprungen, die Frage „{frage}“ steht schon in Zeile "
+                f"{zeile_der_frage[frage]}."
+            )
+        else:
+            zeile_der_frage[frage] = nummer
+            karten.append(Karte(stapel, frage, antwort))
+    return karten, meldungen
 
 
 def verbinde_antwort(zeilen: list[str]) -> str:
