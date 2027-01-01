@@ -358,3 +358,49 @@ def test_kurz_gesperrte_datei_laesst_sich_lesen(
     monkeypatch.setattr(Path, "read_text", einmal_gesperrt)
 
     assert zeile(programm, "git") == ["0", "1", "2"]
+
+
+def test_mitgelieferter_link_ueberschreibt_keine_fremde_datei(programm: Programm) -> None:
+    """Ein Kartenordner von Fremden darf beim Speichern keine Datei außerhalb verändern.
+
+    Der Name der temporären Datei ist bekannt. Liegt dort schon ein Link, würde ein einfaches
+    Öffnen zum Schreiben dessen Ziel leeren. Hier steht ein harter Link dafür: Er ist ein zweiter
+    Name derselben Datei und lässt sich auch unter Windows ohne besondere Rechte anlegen.
+    """
+    fremd = programm.ordner.parent / "fremd.txt"
+    fremd.write_text("wichtig", encoding="utf-8")
+    os.link(fremd, programm.ordner / ".lernstand.json.tmp")
+    programm.schreibe("git.md", ZWEI_KARTEN)
+
+    ergebnis = programm.starte("lernen", eingabe=GUT * 2)
+
+    assert ergebnis.exit_code == 0
+    assert fremd.read_text(encoding="utf-8") == "wichtig"
+    assert zeile(programm, "git") == ["0", "0", "2"]
+
+
+@pytest.mark.parametrize("name", [".lernstand.json", ".lernstand.json.tmp"])
+@pytest.mark.parametrize("ziel_vorhanden", [True, False])
+def test_symbolischer_link_fuehrt_nicht_aus_dem_ordner(
+    programm: Programm, name: str, ziel_vorhanden: bool
+) -> None:
+    """Das Ziel eines Links wird weder verändert noch neu angelegt."""
+    fremd = programm.ordner.parent / "fremd.txt"
+    if ziel_vorhanden:
+        fremd.write_text("{}", encoding="utf-8")
+    try:
+        (programm.ordner / name).symlink_to(fremd)
+    except OSError:
+        pytest.skip("Windows erlaubt symbolische Links nur mit besonderen Rechten.")
+    programm.schreibe("git.md", ZWEI_KARTEN)
+
+    ergebnis = programm.starte("lernen", eingabe=GUT * 2)
+
+    assert fremd.exists() == ziel_vorhanden
+    if ziel_vorhanden:
+        assert fremd.read_text(encoding="utf-8") == "{}"
+    if name == ".lernstand.json":
+        assert ergebnis.exit_code == 1
+        assert "ist ein Link" in ergebnis.fehler
+    else:
+        assert ergebnis.exit_code == 0

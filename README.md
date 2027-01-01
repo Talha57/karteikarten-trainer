@@ -5,7 +5,11 @@ wann welche Karte wieder an der Reihe ist.
 
 ## Installation
 
-Nötig sind Git und Python ab Version 3.14. Unter Windows (PowerShell):
+Nötig ist Python ab Version 3.14. Auf der Seite des
+[neuesten Releases](https://github.com/Talha57/karteikarten-trainer/releases/latest) steht der passende
+Befehl `python -m pip install …`. Er installiert das fertige Paket.
+
+Mit dem Repository kommt auch der Beispielstapel. Dafür ist zusätzlich Git nötig. Unter Windows (PowerShell):
 
 ```powershell
 git clone https://github.com/Talha57/karteikarten-trainer.git
@@ -119,7 +123,10 @@ python -m pip install -r requirements.txt
 ```
 
 `python pruefen.py` führt alle Prüfungen aus: Linting, Formatierung, Typprüfung und Tests. Dieselben
-Prüfungen laufen auf GitHub bei jedem Pull Request. Den Ablauf des Projekts beschreibt
+Prüfungen laufen auf GitHub bei jedem Pull Request.
+
+Für ein neues Release in einem Pull Request `version` in `pyproject.toml` erhöhen. Nach dem Merge
+veröffentlicht GitHub das Paket automatisch. Den Ablauf des Projekts beschreibt
 [docs/ablauf.md](docs/ablauf.md).
 
 ## Lizenz

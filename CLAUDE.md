@@ -24,6 +24,8 @@ Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`).
   Pull Request mit grüner CI, auch reine Dokumentation.
 - Alle Schritte stehen als Checkliste in `docs/ablauf.md`: vor der Arbeit den nächsten offenen
   Schritt nachlesen, Erledigtes dort abhaken.
+- Ein Merge mit neuer `version` in `pyproject.toml` veröffentlicht sofort ein Release (ADR 0017). Die Version
+  nur auf Wunsch des Nutzers erhöhen. Titel von Pull Requests landen im Changelog.
 
 ## Stolperfallen
 
