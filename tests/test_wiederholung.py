@@ -80,3 +80,14 @@ def test_nach_q_entfallen_ausstehende_wiederholungen(programm: Programm) -> None
     assert reihenfolge(abgebrochen) == ["A", "B", "A"]
     assert "Heute steht nichts an" in programm.starte("lernen", heute=TAG_1).ausgabe
     assert reihenfolge(programm.starte("lernen", eingabe="q\n", heute=TAG_2)) == ["A"]
+
+
+def test_wiederholung_nach_mitternacht_plant_nicht_neu(programm: Programm) -> None:
+    """Auch ein erneutes Nochmal am nächsten Tag verschiebt die Fälligkeit nicht."""
+    programm.schreibe("git.md", karten("A"))
+    # Der erste Tag gilt beim Start und bei der ersten Bewertung, danach ist Mitternacht vorbei.
+    tage = iter([TAG_1, TAG_1])
+
+    programm.starte("lernen", eingabe="\n1\n\n1\n\n4\n", heute=lambda: next(tage, TAG_2))
+
+    assert zaehle(programm, TAG_2) == [["git", "1", "0", "1"]]
