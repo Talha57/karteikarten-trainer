@@ -11,6 +11,10 @@ version = "0.1.0"
 description = "Fragt Lernkarten aus Markdown-Dateien im Terminal ab und plant ihre Wiederholung"
 readme = "README.md"
 requires-python = ">=3.14"
+# "MIT" ist das genormte Kürzel der Lizenz (SPDX). license-files legt den Lizenztext mit ins
+# Paket, denn die MIT-Lizenz muss jede Kopie begleiten (ADR 0012).
+license = "MIT"
+license-files = ["LICENSE"]
 # Zur Laufzeit genügt die Standardbibliothek (ADR 0009).
 dependencies = []
 
