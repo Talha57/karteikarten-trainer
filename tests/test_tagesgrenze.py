@@ -23,7 +23,7 @@ def test_am_ersten_tag_kommen_genau_20_neue_karten(programm: Programm) -> None:
 
     assert "Noch 20 Karten" in ergebnis.ausgabe
     assert reihenfolge(ergebnis) == namen("A", 20)
-    assert "Geschafft, für heute steht nichts mehr an." in ergebnis.ausgabe
+    assert "Geschafft, alle Karten dieser Sitzung sind gelernt." in ergebnis.ausgabe
 
 
 def test_zweiter_aufruf_am_selben_tag_zeigt_keine_neuen_karten(programm: Programm) -> None:
