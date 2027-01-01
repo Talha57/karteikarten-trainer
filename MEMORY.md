@@ -5,7 +5,8 @@
 Projektgerüst und öffentliches GitHub-Repository existieren. Die Anforderungen sind im
 Interview (`/grill-with-docs`) geklärt, Ergebnisse stehen in `GLOSSARY.md` und `docs/adr/`. Die
 Spec ist Issue #3. Alle Tickets (#4 bis #12) sind umgesetzt, die erste Version ist damit
-vollständig. Es fehlen noch Sicherheitsprüfung und Release. Alle Schritte und ihr Stand: `docs/ablauf.md`.
+vollständig. Sicherheitsprüfung und Release-Workflow sind fertig, 0.1.0 ist
+das erste Release. Alle Schritte und ihr Stand: `docs/ablauf.md`.
 
 Umgesetzt wurde #6 zuerst, die übrigen Tickets danach gleichzeitig durch je einen Agent im eigenen
 Git-Worktree (Nutzerwunsch). Weil sie ähnliche Stellen ändern, gab es beim Aneinanderreihen in

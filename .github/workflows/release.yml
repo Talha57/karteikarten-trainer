@@ -1,0 +1,134 @@
+# Release: baut das fertige Paket und veröffentlicht es, sobald main eine neue Version enthält.
+#
+# Ablauf: Wer veröffentlichen will, erhöht "version" in pyproject.toml in einem Pull Request. Nach dem
+# Merge sieht dieser Workflow, dass es zu dieser Version noch kein Release gibt, und legt es an
+# (ADR 0017). Bei jedem anderen Merge baut er nur und veröffentlicht nichts.
+name: Release
+
+on:
+  # Nach jedem Merge auf main.
+  push:
+    branches: [main]
+  # Im Pull Request nur bauen und ausprobieren. So fällt ein Fehler schon vor dem Merge auf.
+  pull_request:
+
+# Grundsätzlich nur lesen. Mehr Rechte bekommt unten allein der Job, der veröffentlicht.
+permissions:
+  contents: read
+
+# Zwei schnell aufeinanderfolgende Merges laufen nacheinander und nicht gleichzeitig. Sonst könnten
+# beide versuchen, dasselbe Release anzulegen. Pull Requests haben je eine eigene Gruppe.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Diese Werte kann der nächste Job lesen.
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      neu: ${{ steps.version.outputs.neu }}
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+        with:
+          # Sonst bliebe das Zugriffstoken in der Git-Konfiguration liegen, wo es jeder folgende
+          # Schritt lesen könnte.
+          persist-credentials: false
+
+      - name: Python einrichten
+        uses: actions/setup-python@v7
+        with:
+          # Die älteste unterstützte Version.
+          python-version: "3.14"
+
+      - name: Version lesen und mit den Releases vergleichen
+        id: version
+        # "bash" ausdrücklich anzugeben schaltet pipefail ein: Scheitert ein Befehl innerhalb einer
+        # Pipe, scheitert der Schritt.
+        shell: bash
+        env:
+          # gh braucht ein Token, auch zum Lesen.
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          # Nur Zahlen wie 0.1.0. Der Wert landet in Dateinamen und im Namen des Releases.
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Die Version '$version' hat nicht die Form 1.2.3."
+            exit 1
+          fi
+          releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          # -x vergleicht die ganze Zeile, -F nimmt den Punkt wörtlich. Ohne beides träfe "v0.1.0"
+          # auch auf "v0.1.01" zu.
+          if grep -qxF "v$version" <<< "$releases"; then neu=false; else neu=true; fi
+          echo "Version $version, noch nicht veröffentlicht: $neu"
+          # Was in diese Datei geschrieben wird, macht GitHub als "outputs" verfügbar.
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "neu=$neu" >> "$GITHUB_OUTPUT"
+
+      - name: Abhängigkeiten installieren
+        run: python -m pip install -r requirements.txt
+
+      # Die CI läuft unabhängig von diesem Workflow. Deshalb hier noch einmal: Veröffentlicht wird nur,
+      # was alle Prüfungen besteht.
+      - name: Prüfungen ausführen
+        run: python pruefen.py
+
+      # Ein Wheel (.whl) ist das fertige Paket, das pip direkt installieren kann.
+      - name: Paket bauen
+        run: python -m pip wheel --no-deps --wheel-dir dist .
+
+      # Installiert das Paket in eine frische Umgebung, so wie es ein Nutzer täte. Die Prüfungen oben
+      # nutzen den Quellcode und würden eine im Paket fehlende Datei nicht bemerken.
+      - name: Fertiges Paket ausprobieren
+        run: |
+          python -m venv "$RUNNER_TEMP/frisch"
+          "$RUNNER_TEMP/frisch/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/frisch/bin/karten" status --ordner beispiele
+
+      # Jobs laufen auf getrennten Servern. Als "Artefakt" kommt das Paket vom einen zum anderen.
+      - name: Paket weitergeben
+        uses: actions/upload-artifact@v7
+        with:
+          name: paket
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  veroeffentlichen:
+    needs: bauen
+    # Nie aus einem Pull Request heraus und nur bei einer neuen Version.
+    if: github.event_name == 'push' && needs.bauen.outputs.neu == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Nur dieser Job darf schreiben. Er führt keinen Code aus dem Repository oder aus Paketen aus.
+    permissions:
+      contents: write
+    steps:
+      - name: Paket holen
+        uses: actions/download-artifact@v8
+        with:
+          name: paket
+          path: dist
+
+      - name: Release anlegen
+        shell: bash
+        # Werte über env statt direkt im Skript: So bleiben sie Text und werden nie als Befehl gelesen.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.bauen.outputs.version }}
+        run: |
+          paket=$(basename dist/*.whl)
+          adresse="$GITHUB_SERVER_URL/$GH_REPO/releases/download/v$VERSION/$paket"
+          # --target: Das Tag zeigt auf genau den geprüften Commit, auch wenn main schon weiter ist.
+          # --generate-notes: GitHub listet alle seit dem letzten Release gemergten Pull Requests auf.
+          # Der Text aus --notes steht darüber.
+          gh release create "v$VERSION" dist/*.whl \
+            --target "$GITHUB_SHA" \
+            --title "Version $VERSION" \
+            --notes "Installation mit Python ab 3.14: \`python -m pip install $adresse\`" \
+            --generate-notes

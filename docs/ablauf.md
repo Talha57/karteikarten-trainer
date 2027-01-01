@@ -48,12 +48,12 @@ suchten die Review-Agents selbst nach Fehlern.
 - [x] Befunde beheben und die Prüfungen wiederholen, bis nichts Wichtiges mehr offen ist
 - [x] Pull Request öffnen, Beschreibung mit `/pr` und `Closes #<Ticket>`, damit der Merge das Ticket schließt
 - [ ] Bei Bedarf `/steward` (N): beobachtet den Pull Request, behebt CI-Fehler, mergt nicht
-- [ ] Merge durch den Nutzer
+- [x] Merge durch den Nutzer
 
 ### Abschließen
 
-- [ ] `/security-review`: Sicherheitsprüfung vor dem Release, auf einem Branch mit offenen Änderungen
-- [ ] Release mit GitHub Actions: Version, Changelog, fertiges Paket
+- [x] `/security-review`: Sicherheitsprüfung vor dem Release, auf einem Branch mit offenen Änderungen
+- [x] Release mit GitHub Actions: Version, Changelog, fertiges Paket
 - [ ] Programm selbst mit echten Karten benutzen, Fehler und Ideen als Issues notieren (Nutzer)
 - [ ] `/triage` (N): diese Issues prüfen und einordnen
 - [ ] `/retro` (N): Was verbessern wir vor Runde 2?
