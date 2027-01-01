@@ -1,8 +1,8 @@
 """Gemeinsame Hilfen für die Tests. pytest lädt diese Datei von selbst.
 
 Hier liegt die Nahtstelle „das ganze Programm“: Die Fixture ``programm`` startet ``karten`` mit
-einem temporären Kartenordner, vorgegebener Eingabe und festem Datum. Die Tests sehen nur, was auch der
-Lernende sieht: Ausgabe, Fehlermeldungen und Exit-Code.
+einem temporären Kartenordner, vorgegebener Eingabe und festem Datum. Die Tests sehen nur, was auch
+der Lernende sieht: Ausgabe, Fehlermeldungen und Exit-Code.
 """
 
 import io
