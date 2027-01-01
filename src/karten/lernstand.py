@@ -3,7 +3,8 @@
 Aufbau der Datei: außen die Stapel, darin die Fragen, darin der Stand der Karte. Stapel und Frage
 zusammen sind das Erkennungsmerkmal einer Karte (ADR 0006)::
 
-    {"git": {"Was ist ein Commit?": {"faellig_am": "2027-01-02"}}}
+    {"git": {"Was ist ein Commit?": {
+        "faellig_am": "2027-01-02", "abstand_in_tagen": 1, "faktor_in_hundertsteln": 250}}}
 """
 
 import json
@@ -53,11 +54,23 @@ class Lernstand:
         self._datei.write_text(text + "\n", encoding="utf-8", errors="backslashreplace")
 
 
-def _zu_json(stand: Kartenstand) -> dict[str, str]:
-    """Wandelt einen Stand in Werte um, die JSON kennt. Ein Datum wird zu „2027-01-02“."""
-    return {"faellig_am": stand.faellig_am.isoformat()}
+def _zu_json(stand: Kartenstand) -> dict[str, str | int]:
+    """Wandelt einen Stand in Werte um, die JSON kennt. Ein Datum wird zu „2027-01-02“.
+
+    Der Faktor bleibt eine ganze Zahl in Hundertsteln, damit er beim Speichern genau bleibt.
+    """
+    return {
+        "faellig_am": stand.faellig_am.isoformat(),
+        "abstand_in_tagen": stand.abstand,
+        "faktor_in_hundertsteln": stand.faktor,
+    }
 
 
-def _aus_json(werte: dict[str, str]) -> Kartenstand:
+def _aus_json(werte: dict[str, str | int]) -> Kartenstand:
     """Das Gegenstück zu ``_zu_json``."""
-    return Kartenstand(faellig_am=date.fromisoformat(werte["faellig_am"]))
+    # str() und int() ändern hier nichts. Sie sagen der Typprüfung, welcher Wert was ist.
+    return Kartenstand(
+        faellig_am=date.fromisoformat(str(werte["faellig_am"])),
+        abstand=int(werte["abstand_in_tagen"]),
+        faktor=int(werte["faktor_in_hundertsteln"]),
+    )
