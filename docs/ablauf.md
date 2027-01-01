@@ -19,7 +19,7 @@ Die übrigen kann auch Claude selbst aufrufen.
 
 ### Planen (eine Sitzung, ohne `/clear` dazwischen)
 
-- [ ] `/grill-with-docs` (N): Interview, daraus entstehen Glossar und ADRs
+- [x] `/grill-with-docs` (N): Interview, daraus entstehen Glossar und ADRs
 - [ ] `/to-spec` (N): Spec als GitHub-Issue
 - [ ] `/to-tickets` (N): Spec in kleine, einzeln prüfbare Tickets aufteilen
 - [ ] Übung: Spec und Tickets auf GitHub ansehen, mit Labels, Unter-Issues und Blockierungen
