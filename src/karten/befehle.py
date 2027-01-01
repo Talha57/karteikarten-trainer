@@ -121,12 +121,13 @@ def fuehre_befehl_aus(
             melde_unbekannten_stapel(stapelname, ordner, alle_stapel)
             return 1
         alle_stapel = gesucht
+    # Steht vor der Frage nach Stapeln, damit ein beschädigter Lernstand in jedem Fall auffällt.
+    lernstand = Lernstand(ordner)
     if not alle_stapel:
         # resolve() macht aus "." den vollständigen Pfad, damit klar ist, wo gesucht wurde.
         print(f"Keine Stapel gefunden in: {ordner.resolve()}")
         return 0
 
-    lernstand = Lernstand(ordner)
     if befehl == "lernen":
         lerne(alle_stapel, stapelname, lernstand, heute)
     else:

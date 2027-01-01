@@ -10,6 +10,7 @@ zusammen sind das Erkennungsmerkmal einer Karte (ADR 0006)::
 
 import json
 import os
+import time
 from contextlib import suppress
 from datetime import date
 from pathlib import Path
@@ -19,6 +20,17 @@ from karten.planung import Kartenstand
 from karten.stapel import Karte
 
 DATEINAME = ".lernstand.json"
+
+# Aufbau im Speicher: äußerer Schlüssel ist der Name des Stapels, innerer die Frage.
+type Staende = dict[str, dict[str, Kartenstand]]
+
+# So oft und mit so viel Pause in Sekunden wird versucht, eine gesperrte Datei zu ersetzen.
+VERSUCHE = 10
+PAUSE = 0.1
+
+# Ergäbe sich als nächster Abstand mehr als eine Million Tage, sind die Zahlen sicher falsch. Python
+# kann nur bis zum Jahr 9999 rechnen und würde bei solchen Werten später abbrechen.
+GROESSTER_FOLGEABSTAND = 1_000_000
 
 
 class LernstandFehler(Exception):
@@ -37,17 +49,23 @@ class Lernstand:
         # resolve() ergibt den vollständigen Pfad für die Meldungen. Ist die Datei eine Verknüpfung,
         # wird so beim Speichern ihr Ziel ersetzt und nicht die Verknüpfung selbst.
         self._datei = (ordner / DATEINAME).resolve()
-        # Äußerer Schlüssel: Name des Stapels, innerer: Frage.
-        self._staende: dict[str, dict[str, Kartenstand]] = {}
+        # Fehlt die Datei, liefert _lies None, und "or" setzt dafür ein leeres Verzeichnis ein.
+        self._staende: Staende = self._lies() or {}
+
+    def _lies(self) -> Staende | None:
+        """Liest die Datei. Gibt ``None`` zurück, wenn es sie nicht gibt."""
         try:
-            self._staende = {
+            # "utf-8-sig" überliest ein unsichtbares Zeichen (BOM) am Dateianfang, das manche
+            # Windows-Programme beim Speichern voranstellen.
+            daten = json.loads(self._datei.read_text(encoding="utf-8-sig"))
+            return {
                 stapel: {frage: _aus_json(werte) for frage, werte in fragen.items()}
-                for stapel, fragen in json.loads(self._datei.read_text(encoding="utf-8")).items()
+                for stapel, fragen in daten.items()
             }
         except FileNotFoundError:
             # Nur dieser Fall bedeutet "noch kein Lernstand". Eine Abfrage mit exists() wäre
             # unsicher: Sie liefert auch dann False, wenn der Zugriff auf die Datei scheitert.
-            pass
+            return None
         except OSError as fehler:
             raise LernstandFehler(
                 f"Der Lernstand ist nicht lesbar: {self._datei} ({fehler.strerror})"
@@ -74,14 +92,12 @@ class Lernstand:
 
         Misslingt das Speichern, entsteht ein ``LernstandFehler``.
         """
-        # setdefault legt für den ersten Eintrag eines Stapels ein leeres Verzeichnis an.
-        self._staende.setdefault(karte.stapel, {})[karte.frage] = stand
         try:
-            self._speichere()
+            self._speichere(karte, stand)
         except KeyboardInterrupt:
             # Strg+C traf mitten ins Speichern. Die Bewertung ist aber schon abgegeben, deshalb ein
             # zweiter Versuch. Danach reicht raise das Strg+C weiter, damit die Sitzung endet.
-            self._speichere()
+            self._speichere(karte, stand)
             raise
 
     def zaehle_erstmals_bewertete(self, tag: date) -> int:
@@ -96,15 +112,20 @@ class Lernstand:
             for stand in fragen.values()
         )
 
-    def _speichere(self) -> None:
-        """Schreibt den gesamten Lernstand in die Datei, ganz oder gar nicht.
+    def _speichere(self, karte: Karte, stand: Kartenstand) -> None:
+        """Trägt den Stand ein und schreibt den gesamten Lernstand, ganz oder gar nicht.
 
         Direktes Überschreiben würde die Datei zuerst leeren. Ein Abbruch danach hätte den Lernstand
         zerstört. Deshalb entsteht daneben eine temporäre Datei, und erst wenn sie vollständig ist,
         tritt sie in einem einzigen Schritt an die Stelle der alten.
         """
+        # Eine zweite Sitzung kann inzwischen gespeichert haben. Deshalb die Datei neu lesen und nur
+        # die eine Karte ändern. Wurde die Datei gelöscht, gilt weiter der Stand im Speicher.
+        self._staende = self._lies() or self._staende
+        # setdefault legt für den ersten Eintrag eines Stapels ein leeres Verzeichnis an.
+        self._staende.setdefault(karte.stapel, {})[karte.frage] = stand
         inhalt = {
-            stapel: {frage: _zu_json(stand) for frage, stand in fragen.items()}
+            stapel: {frage: _zu_json(eintrag) for frage, eintrag in fragen.items()}
             for stapel, fragen in self._staende.items()
         }
         # ensure_ascii=False lässt Umlaute lesbar, statt sie als \u00fc zu schreiben.
@@ -122,7 +143,7 @@ class Lernstand:
                 # es auf die Platte, damit auch ein Stromausfall nach dem Ersetzen nichts zerstört.
                 datei.flush()
                 os.fsync(datei.fileno())
-            os.replace(temporaer, self._datei)
+            _ersetze(temporaer, self._datei)
         except OSError as fehler:
             raise LernstandFehler(
                 f"Der Lernstand konnte nicht gespeichert werden: {self._datei} "
@@ -135,6 +156,22 @@ class Lernstand:
             # ursprüngliche Fehler, deshalb wird dieser hier mit suppress übergangen.
             with suppress(OSError):
                 temporaer.unlink(missing_ok=True)
+
+
+def _ersetze(quelle: Path, ziel: Path) -> None:
+    """Setzt ``quelle`` an die Stelle von ``ziel``, bei einer Sperre nach kurzem Warten erneut.
+
+    Windows verweigert das Ersetzen, solange ein anderes Programm die Datei offen hat, zum Beispiel
+    ein Virenscanner oder ein zweites ``karten``. Meist dauert das nur einen Augenblick.
+    """
+    for _ in range(VERSUCHE - 1):
+        try:
+            os.replace(quelle, ziel)
+            return
+        except PermissionError:
+            time.sleep(PAUSE)
+    # Der letzte Versuch steht außerhalb, damit sein Fehler beim Aufrufer ankommt.
+    os.replace(quelle, ziel)
 
 
 def _zu_json(stand: Kartenstand) -> dict[str, str | int]:
@@ -152,10 +189,14 @@ def _zu_json(stand: Kartenstand) -> dict[str, str | int]:
 
 def _aus_json(werte: dict[str, Any]) -> Kartenstand:
     """Das Gegenstück zu ``_zu_json``. Unbrauchbare Werte müssen hier einen Fehler auslösen."""
+    abstand = _pruefe_zahl(werte["abstand_in_tagen"])
+    faktor = _pruefe_zahl(werte["faktor_in_hundertsteln"])
+    if abstand * faktor // 100 > GROESSTER_FOLGEABSTAND:
+        raise ValueError(f"Abstand oder Faktor zu groß: {abstand}, {faktor}")
     return Kartenstand(
         faellig_am=date.fromisoformat(werte["faellig_am"]),
-        abstand=_pruefe_zahl(werte["abstand_in_tagen"]),
-        faktor=_pruefe_zahl(werte["faktor_in_hundertsteln"]),
+        abstand=abstand,
+        faktor=faktor,
         zuerst_bewertet_am=date.fromisoformat(werte["zuerst_bewertet_am"]),
     )
 

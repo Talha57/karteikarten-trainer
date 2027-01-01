@@ -70,6 +70,8 @@ def test_unveraenderter_eintrag_ist_gueltig(programm: Programm) -> None:
         eintrag(abstand_in_tagen=0),
         eintrag(abstand_in_tagen=True),
         eintrag(faktor_in_hundertsteln=2.5),
+        # Der nächste Abstand läge weit hinter dem Jahr 9999, dem letzten, das Python kennt.
+        eintrag(abstand_in_tagen=3_000_000),
         # json schreibt und liest dafür "Infinity", obwohl es kein gültiges JSON ist.
         eintrag(faktor_in_hundertsteln=float("inf")),
     ],
@@ -90,6 +92,7 @@ def test_unveraenderter_eintrag_ist_gueltig(programm: Programm) -> None:
         "abstand-null",
         "zahl-ist-wahrheitswert",
         "zahl-mit-komma",
+        "zahl-zu-gross",
         "zahl-unendlich",
     ],
 )
@@ -268,3 +271,68 @@ def test_entfernte_karte_zaehlt_nicht_und_behaelt_ihren_lernstand(programm: Prog
 
     programm.schreibe("git.md", ZWEI_KARTEN)
     assert zeile(programm, "git") == ["0", "0", "2"]
+
+
+def test_gleichzeitige_sitzung_verliert_keine_bewertung(programm: Programm) -> None:
+    """Was eine zweite Sitzung inzwischen gespeichert hat, bleibt beim Speichern erhalten."""
+    # Der Lernstand, den die andere Sitzung hinterlässt: Darin ist nur Karte B bewertet.
+    programm.schreibe("git.md", "## Frage B?\nAntwort B.\n")
+    programm.starte("lernen", eingabe=GUT)
+    von_der_anderen = lernstand_datei(programm).read_bytes()
+    lernstand_datei(programm).unlink()
+    programm.schreibe("git.md", ZWEI_KARTEN)
+    aufrufe = 0
+
+    def heute() -> date:
+        # Das Programm fragt das Datum beim Start und bei jeder Bewertung ab. Beim zweiten Mal ist
+        # der Lernstand also längst eingelesen, und die andere Sitzung speichert dazwischen.
+        nonlocal aufrufe
+        aufrufe += 1
+        if aufrufe == 2:
+            lernstand_datei(programm).write_bytes(von_der_anderen)
+        return date(2027, 1, 1)
+
+    programm.starte("lernen", eingabe=GUT + "q\n", heute=heute)
+
+    assert zeile(programm, "git") == ["0", "0", "2"]
+
+
+def test_kurz_gesperrte_datei_beendet_die_sitzung_nicht(
+    programm: Programm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows verweigert das Ersetzen, während ein anderes Programm die Datei liest."""
+    programm.schreibe("git.md", ZWEI_KARTEN)
+    echtes_replace = os.replace
+    aufrufe = 0
+
+    def zweimal_gesperrt(*argumente: Path) -> None:
+        nonlocal aufrufe
+        aufrufe += 1
+        if aufrufe <= 2:
+            raise PermissionError(errno.EACCES, "Zugriff verweigert")
+        echtes_replace(*argumente)
+
+    monkeypatch.setattr(os, "replace", zweimal_gesperrt)
+
+    ergebnis = programm.starte("lernen", eingabe=GUT * 2)
+
+    assert ergebnis.exit_code == 0
+    assert zeile(programm, "git") == ["0", "0", "2"]
+
+
+def test_lernstand_mit_bom_ist_lesbar(programm: Programm) -> None:
+    """Manche Windows-Programme stellen beim Speichern ein unsichtbares Zeichen (BOM) voran."""
+    programm.schreibe("git.md", ZWEI_KARTEN)
+    lernstand_datei(programm).write_bytes(b"\xef\xbb\xbf" + eintrag())
+
+    assert zeile(programm, "git") == ["0", "1", "2"]
+
+
+def test_beschaedigter_lernstand_faellt_auch_ohne_stapel_auf(programm: Programm) -> None:
+    """Der Hinweis auf fehlende Stapel soll den wichtigeren Schaden nicht verdecken."""
+    lernstand_datei(programm).write_bytes(b"{")
+
+    ergebnis = programm.starte("status")
+
+    assert ergebnis.exit_code == 1
+    assert "Lernstand ist beschädigt" in ergebnis.fehler
