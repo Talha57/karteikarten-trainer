@@ -41,3 +41,25 @@ jobs:
       # Ein Exit-Code ungleich 0 macht den Schritt und damit die CI rot.
       - name: Prüfungen ausführen
         run: python pruefen.py
+
+  # Dieselben Prüfungen unter Windows. Dateisperren, Zeichenkodierung und Dateinamen verhalten sich
+  # dort anders als unter Linux (ADR 0019). Ein eigener Job statt eines weiteren Eintrags in der
+  # Matrix: So behalten die Jobs oben die Namen, auf die der Branch-Schutz wartet.
+  pruefen-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+
+      # Eine Version genügt: Unterschiede zwischen den Python-Versionen prüft schon der Job oben.
+      - name: Python einrichten
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Abhängigkeiten installieren
+        run: python -m pip install -r requirements.txt
+
+      - name: Prüfungen ausführen
+        run: python pruefen.py
