@@ -27,5 +27,9 @@ dist/
 *.pem
 *.key
 
+# Lernstand, der beim Ausprobieren eines Kartenordners entsteht, samt temporärer Datei beim Speichern
+.lernstand.json
+.lernstand.json.tmp
+
 # Lokale Einstellungen
 .claude/settings.local.json

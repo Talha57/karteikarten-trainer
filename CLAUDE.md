@@ -30,6 +30,12 @@ Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`).
 - Die Pflicht-Checks im Ruleset heißen wie die CI-Jobs, z. B. `pruefen (3.14)`. Wer den Job oder die
   Python-Versionen in `ci.yml` ändert, muss das Ruleset anpassen. Sonst wartet jeder Pull Request
   auf einen Check, der nie kommt, oder ein neuer Job ist keine Pflicht.
+- Jeder Git-Worktree braucht eine eigene `.venv`. Mit der aus dem Hauptordner prüfen die Tests den Code
+  von dort, weil das Projekt „editable“ installiert ist.
+- Windows kann die `karten.exe` in einer neuen `.venv` sperren („WinError 4551“). Dann scheitern die
+  Tests in `tests/test_befehle.py`. Die Sperre nicht umgehen, sondern im Hauptordner oder in der CI prüfen.
+- Aufeinander aufbauende Pull Requests einzeln von unten nach oben mergen und jeden Branch danach auf
+  GitHub löschen. Erst dadurch zeigt der nächste Pull Request auf `main`.
 - Matts Review-Skill heißt auf diesem Rechner `matt-code-review`. Seine Skills `implement` und
   `implement-spec` rufen `code-review` auf und landen damit beim eingebauten Skill. Der prüft auf
   Fehler, aber nicht gezielt gegen die Spec. Deshalb zusätzlich `matt-code-review` ausführen.
