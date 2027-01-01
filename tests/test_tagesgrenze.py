@@ -114,3 +114,16 @@ def test_meldung_ohne_zurueckgehaltene_karten_nennt_keine_grenze(programm: Progr
 
     assert "Heute steht nichts an." in ergebnis.ausgabe
     assert "Tagesgrenze" not in ergebnis.ausgabe
+
+
+def test_mitternacht_zwischen_zwei_bewertungen(programm: Programm) -> None:
+    """Jede Karte zählt zu dem Tag, an dem sie bewertet wurde, nicht zum Beginn der Sitzung."""
+    programm.schreibe("git.md", karten(*(f"K{nummer}" for nummer in range(25))))
+    # Der erste Tag gilt beim Start und bei der ersten Bewertung, danach ist Mitternacht vorbei.
+    tage = iter([TAG_1, TAG_1])
+
+    programm.starte("lernen", eingabe=GUT * 2 + "q\n", heute=lambda: next(tage, TAG_2))
+
+    # Nur die erste Karte ist am zweiten Tag fällig. Die zweite verbraucht dort eine von 20 neuen.
+    assert zaehle(programm, TAG_2) == [["git", "1", "23", "25"]]
+    assert "Noch 20 Karten" in programm.starte("lernen", eingabe="q\n", heute=TAG_2).ausgabe
