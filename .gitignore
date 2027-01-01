@@ -1,0 +1,31 @@
+# Virtuelle Umgebung
+.venv/
+venv/
+
+# Python-Caches und Werkzeug-Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build-Ergebnisse
+build/
+dist/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+
+# Zugangsdaten (Vorlagen ohne echte Werte dürfen ins Repository)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Lokale Einstellungen
+.claude/settings.local.json
