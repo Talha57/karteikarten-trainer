@@ -1,0 +1,12 @@
+# Entwicklungsumgebung. Das Programm selbst braucht keine fremden Pakete (ADR 0009).
+# Feste Versionen, damit lokal und in der CI dasselbe geprüft wird.
+
+# Das Projekt selbst, "editable": Änderungen am Code wirken ohne neue Installation.
+-e .
+
+# Tests
+pytest==9.2.0
+# Linting und Formatierung
+ruff==0.17.8
+# Typprüfung
+mypy==2.5.0

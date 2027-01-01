@@ -5,6 +5,15 @@ Repetition plant. Zugleich Übungsprojekt für einen vollständigen Agentic-Engi
 
 @MEMORY.md
 
+## Befehle
+
+Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`).
+
+- Einrichten: `python -m pip install -r requirements.txt`
+- Alle Prüfungen: `python pruefen.py`. Vor jedem Commit ausführen, die CI nutzt dasselbe Skript.
+- Formatierung und einfache Linting-Fehler beheben: `python -m ruff format .` und
+  `python -m ruff check --fix .`
+
 ## Regeln
 
 - Das GitHub-Repository ist öffentlich: nichts Vertrauliches oder Persönliches einchecken.
