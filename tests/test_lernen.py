@@ -93,7 +93,8 @@ def test_bewertete_karte_ist_am_naechsten_tag_faellig(programm: Programm, ziffer
     """Am selben Tag erscheint sie nicht erneut, am nächsten Kalendertag schon."""
     programm.schreibe("git.md", karten("A"))
 
-    programm.starte("lernen", eingabe=f"\n{ziffer}\n", heute=TAG_1)
+    # Nach Nochmal käme die Karte in derselben Sitzung wieder, deshalb endet sie hier mit q.
+    programm.starte("lernen", eingabe=f"\n{ziffer}\nq\n", heute=TAG_1)
 
     assert reihenfolge(programm.starte("lernen", heute=TAG_1)) == []
     assert reihenfolge(programm.starte("lernen", eingabe="q\n", heute=TAG_2)) == ["A"]

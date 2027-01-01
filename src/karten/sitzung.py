@@ -1,9 +1,11 @@
 """Führt eine Sitzung durch: wählt die Karten aus und fragt sie nacheinander ab.
 
 Ablauf je Karte: Frage zeigen, auf Enter warten, Antwort zeigen, Bewertung einlesen, neuen Stand
-planen und speichern. An jeder Eingabestelle beendet ``q`` die Sitzung (ADR 0007).
+planen und speichern. Nicht gewusste Karten kommen am Ende wieder, ohne neue Planung. An jeder
+Eingabestelle beendet ``q`` die Sitzung (ADR 0007).
 """
 
+from collections import deque
 from collections.abc import Callable, Collection, Iterable
 from datetime import date
 
@@ -39,14 +41,24 @@ def waehle_karten(alle_stapel: Iterable[Stapel], lernstand: Lernstand, heute: da
 
 
 def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[], date]) -> None:
-    """Fragt die Karten nacheinander ab und speichert jede Bewertung sofort.
+    """Fragt die Karten ab und wiederholt nicht gewusste am Ende, bis sie gewusst werden.
 
-    ``heute`` wird je Bewertung neu abgefragt: Nach Mitternacht zählt schon der neue Tag.
+    Nur die erste Bewertung einer Karte wird geplant und sofort gespeichert. Sonst gälte eine eben
+    gelesene Antwort als gewusst (ADR 0007). ``heute`` wird je Bewertung neu abgefragt: Nach
+    Mitternacht zählt schon der neue Tag.
     """
+    # Eine Warteschlange: Vorn wird die nächste Karte entnommen, hinten kommen Wiederholungen dazu.
+    # Der Wahrheitswert sagt, ob die Karte in dieser Sitzung schon einmal bewertet wurde.
+    offen = deque((karte, False) for karte in karten)
     try:
-        for index, karte in enumerate(karten):
-            bewertung = frage_ab(karte, verbleibend=len(karten) - index)
-            lernstand.setze(karte, plane(lernstand.hole(karte), bewertung, heute()))
+        while offen:
+            karte, ist_wiederholung = offen.popleft()
+            # + 1, weil die gerade gezeigte Karte mitzählt, aber schon entnommen ist.
+            bewertung = frage_ab(karte, verbleibend=len(offen) + 1)
+            if not ist_wiederholung:
+                lernstand.setze(karte, plane(lernstand.hole(karte), bewertung, heute()))
+            if bewertung is Bewertung.NOCHMAL:
+                offen.append((karte, True))
     except SitzungBeendet:
         print("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
     else:
