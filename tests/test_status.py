@@ -86,16 +86,42 @@ def test_datei_mit_bom_verliert_ihre_erste_karte_nicht(programm: Programm) -> No
         # Eine Zeile mit Text hinter den Zeichen beendet den Block nicht.
         "```\n```python\n## Kommentar\n```",
         "    ## Kommentar",
+        # Der Block beginnt direkt hinter einem Listenzeichen.
+        "- ```bash\n  ## Kommentar\n  ```",
+        "10. ```\n    ## Kommentar\n    ```",
+        "- 1. ```\n     ## Kommentar\n     ```",
+        "-\t```\n\t## Kommentar\n\t```",
+        # Ohne schließenden Zaun endet der Block mit dem Listenpunkt.
+        "- ```\n  ## Kommentar",
     ],
-    ids=["backticks", "sprache", "tilden", "laenger", "gemischt", "text-dahinter", "eingerueckt"],
+    ids=[
+        "backticks",
+        "sprache",
+        "tilden",
+        "laenger",
+        "gemischt",
+        "text-dahinter",
+        "eingerueckt",
+        "liste",
+        "nummerierte-liste",
+        "verschachtelte-liste",
+        "liste-mit-tabulator",
+        "liste-ohne-ende",
+    ],
 )
 def test_rauten_im_codeblock_beginnen_keine_karte(programm: Programm, codeblock: str) -> None:
-    """Die Karte nach dem Codeblock zählt wieder, der Code selbst nicht."""
-    programm.schreibe("git.md", f"## Erste?\n\n{codeblock}\n\n## Zweite?\nAntwort.\n")
+    """Die Karten nach dem Codeblock zählen wieder, der Code selbst nicht.
+
+    Danach folgen absichtlich zwei Karten: Bei nur einer könnten sich eine zu viel gezählte und eine
+    verschluckte Karte ausgleichen, und der Test bliebe trotz Fehler grün.
+    """
+    programm.schreibe(
+        "git.md", f"## Erste?\n\n{codeblock}\n\n## Zweite?\nAntwort.\n\n## Dritte?\nAntwort.\n"
+    )
 
     ergebnis = programm.starte("status")
 
-    assert tabelle(ergebnis)[1] == ["git", "0", "2", "2"]
+    assert tabelle(ergebnis)[1] == ["git", "0", "3", "3"]
 
 
 def test_code_innerhalb_einer_zeile_oeffnet_keinen_codeblock(programm: Programm) -> None:

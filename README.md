@@ -19,7 +19,7 @@ Text darunter die Antwort:
 Ein gespeicherter Stand des Projekts.
 ```
 
-Jede `.md`-Datei direkt im Kartenordner ist ein Stapel, ausgenommen `README.md`. Das Programm verändert
+Jede `.md`-Datei direkt im Kartenordner ergibt einen Stapel, ausgenommen `README.md`. Das Programm verändert
 diese Dateien nie.
 
 `karten status` zeigt je Stapel und insgesamt, wie viele Karten fällig, neu und vorhanden sind. Ohne

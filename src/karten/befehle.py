@@ -5,6 +5,7 @@ Argumente auswerten und startet den gewählten Befehl. Ohne Befehl erscheint die
 """
 
 import argparse
+import io
 import sys
 from collections.abc import Iterable, Sequence
 from datetime import date
@@ -111,6 +112,12 @@ def main(argumente: Sequence[str] | None = None, heute: date | None = None) -> i
     eine eigene Liste übergeben und mit ``heute`` das Datum festlegen. Das Datum wird erst wirksam,
     sobald es einen Lernstand gibt, denn vorher kann keine Karte fällig sein.
     """
+    # Umgeleitete Ausgaben nutzen unter Windows mit Python 3.14 eine Kodierung, die viele Zeichen
+    # nicht kennt. errors="replace" gibt dafür "?" aus, statt das Programm abzubrechen. Die
+    # Typprüfung von sys.stdout ist nötig, weil nur TextIOWrapper reconfigure() anbietet.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
+
     parser = erstelle_parser()
     angaben = parser.parse_args(argumente)
     if angaben.befehl == "status":

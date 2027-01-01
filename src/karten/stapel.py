@@ -18,9 +18,16 @@ from pathlib import Path
 KARTENBEGINN = re.compile(r"[ ]{0,3}##(?:[ \t]|$)(?P<frage>.*)")
 
 # Erkennt die Zeile, die einen Codeblock öffnet oder schließt:
-#   (?P<zaun>`{3,}|~{3,})  mindestens drei Backticks oder drei Tilden
+#   [ ]*                   Einrückung, ihre erlaubte Tiefe prüfen die Funktionen unten
+#   (?P<zaun>`{3,}|~{3,})  der "Zaun": mindestens drei Backticks oder drei Tilden
 #   (?P<rest>.*)           was dahinter steht, beim Öffnen z. B. die Sprache "python"
-CODEZAUN = re.compile(r"[ ]{0,3}(?P<zaun>`{3,}|~{3,})(?P<rest>.*)")
+CODEZAUN = re.compile(r"[ ]*(?P<zaun>`{3,}|~{3,})(?P<rest>.*)")
+
+# Erkennt Listenzeichen am Zeilenanfang, auch mehrere hintereinander wie in "- 1. Text":
+#   [ ]{0,3}               höchstens drei Leerzeichen Einrückung
+#   [-*+]|[0-9]{1,9}[.)]   Aufzählungszeichen oder eine Nummer mit Punkt oder Klammer
+#   [ ]{1,4}               Abstand zum Text, ab fünf Leerzeichen wäre der Text ein Codeblock
+LISTENZEICHEN = re.compile(r"(?:[ ]{0,3}(?:[-*+]|[0-9]{1,9}[.)])[ ]{1,4})*")
 
 
 # frozen=True: Eine eingelesene Karte kann nicht versehentlich geändert werden.
@@ -39,6 +46,17 @@ class Stapel:
     karten: list[Karte]
 
 
+@dataclass(frozen=True)
+class Codeblock:
+    """Ein geöffneter Codeblock: womit er begann und wie weit sein Listenpunkt eingerückt ist.
+
+    Außerhalb von Listen ist die Einrückung 0.
+    """
+
+    zaun: str
+    einrueckung: int
+
+
 def lies_stapel(ordner: Path) -> list[Stapel]:
     """Liest alle Stapel im Kartenordner, nach Namen sortiert."""
     # "utf-8-sig" liest gewöhnliches UTF-8 und entfernt ein BOM am Dateianfang. Sonst stünde es vor
@@ -51,7 +69,7 @@ def lies_stapel(ordner: Path) -> list[Stapel]:
 
 
 def ist_kartendatei(pfad: Path) -> bool:
-    """Prüft, ob der Pfad ein Stapel ist: eine ``.md``-Datei, aber nicht die ``README.md``.
+    """Prüft, ob der Pfad eine Kartendatei ist: eine ``.md``-Datei, aber nicht die ``README.md``.
 
     Groß- und Kleinschreibung spielt keine Rolle, damit sich das Programm unter Windows und Linux
     gleich verhält.
@@ -62,37 +80,67 @@ def ist_kartendatei(pfad: Path) -> bool:
 def lies_karten(text: str) -> list[Karte]:
     """Findet alle Karten im Text einer Kartendatei."""
     karten = []
-    # Der Zaun, der den aktuellen Codeblock geöffnet hat, oder None außerhalb von Codeblöcken.
-    offener_zaun: str | None = None
+    # Der Codeblock, in dem die aktuelle Zeile steht, oder None außerhalb von Codeblöcken.
+    codeblock: Codeblock | None = None
+    # Nicht splitlines(): Das trennt auch an seltenen Zeichen wie dem Seitenvorschub, die in
+    # Markdown keine neue Zeile beginnen.
     for zeile in text.split("\n"):
-        if offener_zaun is not None:
-            if schliesst_codeblock(zeile, offener_zaun):
-                offener_zaun = None
-        elif zaun := oeffnet_codeblock(zeile):
-            offener_zaun = zaun
+        # Markdown zählt Einrückungen in Leerzeichen und einen Tabulator bis zur nächsten
+        # Viererspalte. Die Umwandlung dient nur dem Erkennen, die Frage bleibt unverändert.
+        ohne_tabs = zeile.expandtabs(4)
+        if codeblock is not None and verlaesst_listenpunkt(ohne_tabs, codeblock):
+            # Kein "continue": Diese Zeile gehört nicht mehr zum Block und kann eine Karte beginnen.
+            codeblock = None
+
+        if codeblock is not None:
+            if schliesst_codeblock(ohne_tabs, codeblock):
+                codeblock = None
+        elif neuer_block := oeffnet_codeblock(ohne_tabs):
+            codeblock = neuer_block
         elif treffer := KARTENBEGINN.match(zeile):
             karten.append(Karte(treffer["frage"].strip()))
     return karten
 
 
-def oeffnet_codeblock(zeile: str) -> str | None:
-    """Gibt den Zaun zurück, falls die Zeile einen Codeblock öffnet, sonst ``None``."""
-    treffer = CODEZAUN.match(zeile)
-    if treffer is None:
+def zaehle_einrueckung(zeile: str) -> int:
+    """Zählt die Leerzeichen am Zeilenanfang."""
+    return len(zeile) - len(zeile.lstrip(" "))
+
+
+def oeffnet_codeblock(zeile: str) -> Codeblock | None:
+    """Gibt den Codeblock zurück, den die Zeile öffnet, sonst ``None``."""
+    # Das Muster passt immer, notfalls auf null Listenzeichen. Dann ist die Einrückung 0.
+    listenzeichen = LISTENZEICHEN.match(zeile)
+    einrueckung = listenzeichen.end() if listenzeichen else 0
+    inhalt = zeile[einrueckung:]
+
+    treffer = CODEZAUN.match(inhalt)
+    # Ab vier Leerzeichen ist die Zeile selbst eingerückter Code und öffnet nichts.
+    if treffer is None or zaehle_einrueckung(inhalt) > 3:
         return None
     # Folgen auf Backticks weitere Backticks, ist es Code innerhalb einer Zeile: ```git log```
     if treffer["zaun"].startswith("`") and "`" in treffer["rest"]:
         return None
-    return treffer["zaun"]
+    return Codeblock(treffer["zaun"], einrueckung)
 
 
-def schliesst_codeblock(zeile: str, offener_zaun: str) -> bool:
-    """Prüft, ob die Zeile den Codeblock beendet, den ``offener_zaun`` geöffnet hat."""
+def schliesst_codeblock(zeile: str, codeblock: Codeblock) -> bool:
+    """Prüft, ob die Zeile der schließende Zaun des Codeblocks ist."""
     treffer = CODEZAUN.match(zeile)
     return (
         treffer is not None
         # Der Zaun besteht nur aus einem Zeichen. Beginnt der neue mit dem ganzen alten, sind
         # Zeichen und Mindestlänge richtig.
-        and treffer["zaun"].startswith(offener_zaun)
+        and treffer["zaun"].startswith(codeblock.zaun)
         and not treffer["rest"].strip()
+        and zaehle_einrueckung(zeile) <= codeblock.einrueckung + 3
     )
+
+
+def verlaesst_listenpunkt(zeile: str, codeblock: Codeblock) -> bool:
+    """Prüft, ob die Zeile weniger eingerückt ist als der Listenpunkt des Codeblocks.
+
+    Damit endet der Listenpunkt und mit ihm der Codeblock, auch ohne schließenden Zaun. Leere
+    Zeilen beenden ihn nicht.
+    """
+    return bool(zeile.strip()) and zaehle_einrueckung(zeile) < codeblock.einrueckung
