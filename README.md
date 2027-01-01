@@ -57,8 +57,8 @@ Der Verweis auf den aktuell ausgecheckten Stand.
 
 Fehlerhafte Karten meldet das Programm mit Datei, Zeile und Grund und überspringt sie, die übrigen
 lassen sich lernen. Als Fehler gelten eine leere Frage, eine fehlende Antwort und eine doppelte Frage im
-selben Stapel (die erste zählt). Auch eine Datei, die nicht als UTF-8 lesbar ist, wird gemeldet und
-übersprungen.
+selben Stapel (die erste zählt). Auch eine Datei, die nicht lesbar oder kein UTF-8 ist, wird gemeldet
+und übersprungen.
 
 ## Benutzung
 
@@ -79,7 +79,7 @@ Frage lesen, mit Enter aufdecken, dann mit einer Ziffer und Enter bewerten:
 | `3` | Gut | gewusst |
 | `4` | Einfach | mühelos gewusst |
 
-`q` beendet die Sitzung an jeder Stelle, die abgegebenen Bewertungen bleiben gespeichert.
+`q` oder Strg+C beendet die Sitzung an jeder Stelle, die abgegebenen Bewertungen bleiben gespeichert.
 
 - **Nochmal:** Die Karte kommt am Ende der Sitzung wieder, bis du sie weißt. Für die Planung zählt nur
   die erste Bewertung, die Karte ist also am nächsten Tag fällig.
@@ -96,7 +96,8 @@ Zeigt je Stapel und insgesamt, wie viele Karten fällig, neu und vorhanden sind.
 ### Lernstand
 
 Der Lernstand liegt in der Datei `.lernstand.json` im Kartenordner. Lass sie weg, wenn du den Ordner
-weitergibst. Ohne sie sind alle Karten neu.
+weitergibst. Ohne sie sind alle Karten neu. Ist sie beschädigt, bricht das Programm mit einer Meldung
+ab und lässt sie unverändert.
 
 Eine Karte wird an Stapel und Frage erkannt. Die Antwort darfst du jederzeit verbessern, mit geänderter
 Frage oder umbenannter Datei gilt die Karte als neu.

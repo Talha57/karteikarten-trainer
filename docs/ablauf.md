@@ -37,12 +37,16 @@ Die übrigen kann auch Claude selbst aufrufen.
 
 ### Umsetzen (je Ticket wiederholen, jeweils in frischer Sitzung)
 
-- [ ] Eigenen Branch anlegen, dann `/implement` (N): Umsetzung mit Tests zuerst (`tdd`)
-- [ ] `/run`: Programm wirklich starten und gegen die Akzeptanzkriterien prüfen
-- [ ] `/matt-code-review`: Abgleich mit Spec und Projektstandards
-- [ ] `/code-review`: gezielte Fehlersuche
-- [ ] Befunde beheben und die Prüfungen wiederholen, bis nichts Wichtiges mehr offen ist
-- [ ] Pull Request öffnen, Beschreibung mit `/pr` und `Closes #<Ticket>`, damit der Merge das Ticket schließt
+Nach #6 liefen die übrigen Tickets auf Wunsch des Nutzers gleichzeitig, je Ticket ein Agent. Den
+Ablauf von `/implement` und die beiden Reviews bekamen die Agents als Auftrag. Statt `/code-review`
+suchten die Review-Agents selbst nach Fehlern.
+
+- [x] Eigenen Branch anlegen, dann `/implement` (N): Umsetzung mit Tests zuerst (`tdd`)
+- [x] `/run`: Programm wirklich starten und gegen die Akzeptanzkriterien prüfen
+- [x] `/matt-code-review`: Abgleich mit Spec und Projektstandards
+- [x] `/code-review`: gezielte Fehlersuche
+- [x] Befunde beheben und die Prüfungen wiederholen, bis nichts Wichtiges mehr offen ist
+- [x] Pull Request öffnen, Beschreibung mit `/pr` und `Closes #<Ticket>`, damit der Merge das Ticket schließt
 - [ ] Bei Bedarf `/steward` (N): beobachtet den Pull Request, behebt CI-Fehler, mergt nicht
 - [ ] Merge durch den Nutzer
 

@@ -4,11 +4,12 @@
 
 Projektgerüst und öffentliches GitHub-Repository existieren. Die Anforderungen sind im
 Interview (`/grill-with-docs`) geklärt, Ergebnisse stehen in `GLOSSARY.md` und `docs/adr/`. Die
-Spec ist Issue #3, die Tickets sind #4 bis #12. #4 und #6 sind umgesetzt:
-Lernen und Lernstand funktionieren, der Abstand ist noch fest ein Tag. Alle Schritte und ihr Stand: `docs/ablauf.md`.
+Spec ist Issue #3. Alle Tickets (#4 bis #12) sind umgesetzt, die erste Version ist damit
+vollständig. Es fehlen noch Sicherheitsprüfung und Release. Alle Schritte und ihr Stand: `docs/ablauf.md`.
 
-Tickets der Nummer nach umsetzen, obwohl #7 bis #12 nur von #6 abhängen: Sie ändern ähnliche
-Stellen im Code, parallele Branches kämen sich in die Quere.
+Umgesetzt wurde #6 zuerst, die übrigen Tickets danach gleichzeitig durch je einen Agent im eigenen
+Git-Worktree (Nutzerwunsch). Weil sie ähnliche Stellen ändern, gab es beim Aneinanderreihen in
+#8 bis #11 Konflikte. Die Reviews fanden danach noch echte Fehler und Testlücken.
 
 Der Nutzer hat ein Claude-Abo, aber keinen API-Schlüssel. Für Claude in GitHub Actions ist das
 Abo-Token vorgesehen: `claude setup-token`, GitHub-Secret `CLAUDE_CODE_OAUTH_TOKEN`
