@@ -30,8 +30,8 @@ Die übrigen kann auch Claude selbst aufrufen.
       Ohne Code hätte die CI nichts zu prüfen
 - [x] CI mit GitHub Actions: Tests, Linting und Typprüfung bei jedem Pull Request
 - [x] Dieselben Prüfungen lokal mit einem Befehl ausführbar machen und ihn in die `CLAUDE.md` eintragen
-- [ ] Übung: Workflow-Datei gemeinsam Zeile für Zeile durchgehen
-- [ ] Branch-Schutz für `main`: Merge nur über Pull Request mit grüner CI
+- [x] Übung: Workflow-Datei gemeinsam Zeile für Zeile durchgehen
+- [x] Branch-Schutz für `main`: Merge nur über Pull Request mit grüner CI
 - [ ] Übung: Pull Request mit absichtlich fehlerhaftem Test öffnen, rote CI und gesperrten Merge
       ansehen, Log lesen, Fehler beheben, grüne CI abwarten
 
