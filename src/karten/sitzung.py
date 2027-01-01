@@ -1,0 +1,77 @@
+"""Führt eine Sitzung durch: wählt die Karten aus und fragt sie nacheinander ab.
+
+Ablauf je Karte: Frage zeigen, auf Enter warten, Antwort zeigen, Bewertung einlesen, neuen Stand
+planen und speichern. An jeder Eingabestelle beendet ``q`` die Sitzung (ADR 0007).
+"""
+
+from collections.abc import Callable, Collection, Iterable
+from datetime import date
+
+from karten.lernstand import Lernstand
+from karten.planung import Bewertung, plane
+from karten.stapel import Karte, Stapel
+
+# Ergibt "1 = Nochmal, 2 = Schwer, 3 = Gut, 4 = Einfach".
+ZIFFERN = ", ".join(f"{bewertung.value} = {bewertung.name.capitalize()}" for bewertung in Bewertung)
+
+
+class SitzungBeendet(Exception):
+    """Der Lernende möchte aufhören. So endet die Sitzung von jeder Eingabestelle aus."""
+
+
+def waehle_karten(alle_stapel: Iterable[Stapel], lernstand: Lernstand, heute: date) -> list[Karte]:
+    """Stellt die Karten einer Sitzung zusammen: erst die fälligen, dann die neuen.
+
+    Die am längsten überfälligen stehen vorn, die neuen in der Reihenfolge der Datei.
+    """
+    faellige: list[tuple[date, Karte]] = []
+    neue: list[Karte] = []
+    for stapel in alle_stapel:
+        for karte in stapel.karten:
+            stand = lernstand.hole(karte)
+            if stand is None:
+                neue.append(karte)
+            elif stand.ist_faellig(heute):
+                faellige.append((stand.faellig_am, karte))
+    # Sortiert nur nach dem Datum. Karten mit gleichem Datum behalten ihre Reihenfolge.
+    faellige.sort(key=lambda eintrag: eintrag[0])
+    return [karte for _, karte in faellige] + neue
+
+
+def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[], date]) -> None:
+    """Fragt die Karten nacheinander ab und speichert jede Bewertung sofort.
+
+    ``heute`` wird je Bewertung neu abgefragt: Nach Mitternacht zählt schon der neue Tag.
+    """
+    try:
+        for index, karte in enumerate(karten):
+            bewertung = frage_ab(karte, verbleibend=len(karten) - index)
+            lernstand.setze(karte, plane(lernstand.hole(karte), bewertung, heute()))
+    except SitzungBeendet:
+        print("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
+    else:
+        print("\nGeschafft, für heute steht nichts mehr an.")
+
+
+def frage_ab(karte: Karte, verbleibend: int) -> Bewertung:
+    """Zeigt eine Karte und gibt die Bewertung des Lernenden zurück."""
+    anzahl = "1 Karte" if verbleibend == 1 else f"{verbleibend} Karten"
+    print(f"\n[{karte.stapel}] Noch {anzahl}\n\n{karte.frage}\n")
+    # Die leere Eingabe ist Enter allein.
+    lies_eingabe("Enter = Aufdecken, q = Beenden: ", erlaubt=[""])
+    print(f"\n{karte.antwort}\n")
+    ziffer = lies_eingabe(
+        f"{ZIFFERN}, q = Beenden: ", erlaubt=[str(bewertung.value) for bewertung in Bewertung]
+    )
+    return Bewertung(int(ziffer))
+
+
+def lies_eingabe(aufforderung: str, erlaubt: Collection[str]) -> str:
+    """Fragt so lange, bis eine erlaubte Eingabe kommt. ``q`` löst ``SitzungBeendet`` aus."""
+    while True:
+        eingabe = input(aufforderung).strip()
+        if eingabe.lower() == "q":
+            raise SitzungBeendet
+        if eingabe in erlaubt:
+            return eingabe
+        print("Ungültige Eingabe.")

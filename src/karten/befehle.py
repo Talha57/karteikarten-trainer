@@ -7,10 +7,12 @@ Argumente auswerten und startet den gewählten Befehl. Ohne Befehl erscheint die
 import argparse
 import io
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
 
+from karten.lernstand import Lernstand
+from karten.sitzung import fuehre_sitzung, waehle_karten
 from karten.stapel import Stapel, lies_stapel
 
 
@@ -41,18 +43,30 @@ def erstelle_parser() -> argparse.ArgumentParser:
     ergaenze_hilfe_option(parser)
 
     # dest="befehl" legt fest, unter welchem Namen der gewählte Befehl im Ergebnis steht.
-    # metavar ersetzt in der Hilfe die Aufzählung {status} durch ein lesbares Wort.
+    # metavar ersetzt in der Hilfe die Aufzählung {lernen,status} durch ein lesbares Wort.
     befehle = parser.add_subparsers(title="Befehle", dest="befehl", metavar="Befehl")
 
-    beschreibung = "Zeigt je Stapel die Zahl der fälligen, neuen und aller Karten."
-    status = befehle.add_parser(
-        "status",
+    ergaenze_befehl(
+        befehle, "lernen", "Fragt fällige und neue Karten ab und speichert die Bewertungen."
+    )
+    ergaenze_befehl(
+        befehle, "status", "Zeigt je Stapel die Zahl der fälligen, neuen und aller Karten."
+    )
+    return parser
+
+
+def ergaenze_befehl(
+    befehle: argparse._SubParsersAction[argparse.ArgumentParser], name: str, beschreibung: str
+) -> argparse.ArgumentParser:
+    """Legt einen Befehl mit ``--help`` und ``--ordner`` an und gibt seinen Parser zurück."""
+    befehl = befehle.add_parser(
+        name,
         help=beschreibung,
         description=beschreibung,
         formatter_class=DeutscheHilfe,
         add_help=False,
     )
-    ergaenze_hilfe_option(status).add_argument(
+    ergaenze_hilfe_option(befehl).add_argument(
         "--ordner",
         # argparse wandelt den Text damit gleich in einen Pfad um.
         type=Path,
@@ -61,7 +75,7 @@ def erstelle_parser() -> argparse.ArgumentParser:
         metavar="PFAD",
         help="Kartenordner mit den Stapeln. Ohne Angabe gilt der aktuelle Ordner.",
     )
-    return parser
+    return befehl
 
 
 def ergaenze_hilfe_option(parser: argparse.ArgumentParser) -> argparse._ArgumentGroup:
@@ -72,8 +86,8 @@ def ergaenze_hilfe_option(parser: argparse.ArgumentParser) -> argparse._Argument
     return optionen
 
 
-def zeige_status(ordner: Path) -> int:
-    """Gibt die Übersicht über alle Stapel aus und liefert den Exit-Code."""
+def fuehre_befehl_aus(befehl: str, ordner: Path, heute: Callable[[], date]) -> int:
+    """Liest den Kartenordner ein, startet den Befehl und liefert den Exit-Code."""
     if not ordner.is_dir():
         # Fehler gehen nach stderr, damit sie beim Umleiten der Ausgabe sichtbar bleiben.
         print(f"Kartenordner nicht gefunden: {ordner}", file=sys.stderr)
@@ -83,17 +97,37 @@ def zeige_status(ordner: Path) -> int:
         # resolve() macht aus "." den vollständigen Pfad, damit klar ist, wo gesucht wurde.
         print(f"Keine Stapel gefunden in: {ordner.resolve()}")
         return 0
-    print(formatiere_uebersicht(alle_stapel))
+
+    lernstand = Lernstand(ordner)
+    if befehl == "lernen":
+        lerne(alle_stapel, lernstand, heute)
+    else:
+        print(formatiere_uebersicht(alle_stapel, lernstand, heute()))
     return 0
 
 
-def formatiere_uebersicht(alle_stapel: list[Stapel]) -> str:
+def lerne(alle_stapel: list[Stapel], lernstand: Lernstand, heute: Callable[[], date]) -> None:
+    """Startet eine Sitzung oder meldet, dass nichts ansteht."""
+    karten = waehle_karten(alle_stapel, lernstand, heute())
+    if karten:
+        fuehre_sitzung(karten, lernstand, heute)
+    else:
+        print("Heute steht nichts an.")
+
+
+def zaehle_karten(stapel: Stapel, lernstand: Lernstand, heute: date) -> tuple[int, int, int]:
+    """Zählt die fälligen, neuen und alle Karten eines Stapels."""
+    staende = [lernstand.hole(karte) for karte in stapel.karten]
+    faellig = sum(stand is not None and stand.ist_faellig(heute) for stand in staende)
+    return faellig, staende.count(None), len(staende)
+
+
+def formatiere_uebersicht(alle_stapel: list[Stapel], lernstand: Lernstand, heute: date) -> str:
     """Baut die Tabelle mit einer Zeile je Stapel und der Summe darunter.
 
     Erwartet mindestens einen Stapel.
     """
-    # Ohne Lernstand ist jede Karte neu und keine fällig. Das ändert sich mit "karten lernen".
-    zeilen = [(stapel.name, 0, len(stapel.karten), len(stapel.karten)) for stapel in alle_stapel]
+    zeilen = [(stapel.name, *zaehle_karten(stapel, lernstand, heute)) for stapel in alle_stapel]
     # zip(*zeilen) macht aus Zeilen Spalten. Die erste Spalte enthält die Namen und entfällt.
     _, *zahlenspalten = zip(*zeilen, strict=True)
     faellig, neu, gesamt = (sum(spalte) for spalte in zahlenspalten)
@@ -105,12 +139,13 @@ def formatiere_uebersicht(alle_stapel: list[Stapel]) -> str:
     return "\n".join(f"{name:<{breite}}  {f:>6}  {n:>6}  {g:>6}" for name, f, n, g in tabelle)
 
 
-def main(argumente: Sequence[str] | None = None, heute: date | None = None) -> int:
+def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = date.today) -> int:
     """Startet das Programm und gibt den Exit-Code zurück (0 = Erfolg).
 
     Ohne ``argumente`` liest argparse die Angaben aus der Befehlszeile. Tests können stattdessen
-    eine eigene Liste übergeben und mit ``heute`` das Datum festlegen. Das Datum wird erst wirksam,
-    sobald es einen Lernstand gibt, denn vorher kann keine Karte fällig sein.
+    eine eigene Liste übergeben und mit ``heute`` das Datum festlegen. ``heute`` ist eine
+    Funktion, weil eine Sitzung über Mitternacht gehen kann. Ohne Angabe gilt das heutige Datum
+    nach Ortszeit.
     """
     # Umgeleitete Ausgaben nutzen unter Windows mit Python 3.14 eine Kodierung, die viele Zeichen
     # nicht kennt. errors="replace" gibt dafür "?" aus, statt das Programm abzubrechen. Die
@@ -120,7 +155,7 @@ def main(argumente: Sequence[str] | None = None, heute: date | None = None) -> i
 
     parser = erstelle_parser()
     angaben = parser.parse_args(argumente)
-    if angaben.befehl == "status":
-        return zeige_status(angaben.ordner)
-    parser.print_help()
-    return 0
+    if angaben.befehl is None:
+        parser.print_help()
+        return 0
+    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, heute)

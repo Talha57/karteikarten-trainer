@@ -3,8 +3,8 @@
 Ein Terminalprogramm, das Lernkarten aus Markdown-Dateien abfragt und per Spaced Repetition
 berechnet, wann welche Karte wieder an der Reihe ist.
 
-Das Projekt steht am Anfang: Bisher zählt `karten status` die Karten, das Lernen selbst folgt noch.
-Der geplante Ablauf steht in [docs/ablauf.md](docs/ablauf.md).
+Das Projekt ist in Arbeit: Bewertete Karten sind vorläufig immer am nächsten Tag wieder fällig,
+wachsende Abstände folgen noch. Der geplante Ablauf steht in [docs/ablauf.md](docs/ablauf.md).
 
 ## Benutzung
 
@@ -22,8 +22,12 @@ Ein gespeicherter Stand des Projekts.
 Jede `.md`-Datei direkt im Kartenordner ergibt einen Stapel, ausgenommen `README.md`. Das Programm verändert
 diese Dateien nie.
 
+`karten lernen` fragt fällige und neue Karten ab: Frage lesen, mit Enter aufdecken, mit einer Ziffer
+von 1 bis 4 bewerten. `q` beendet die Sitzung. Jede Bewertung wird sofort in der Datei `.lernstand.json`
+im Kartenordner gespeichert.
+
 `karten status` zeigt je Stapel und insgesamt, wie viele Karten fällig, neu und vorhanden sind. Ohne
-weitere Angabe gilt der aktuelle Ordner, mit `karten status --ordner PFAD` ein anderer.
+weitere Angabe gilt der aktuelle Ordner, mit der Option `--ordner PFAD` ein anderer.
 
 ## Entwicklung
 
