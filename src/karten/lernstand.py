@@ -11,6 +11,7 @@ zusammen sind das Erkennungsmerkmal einer Karte (ADR 0006)::
 import json
 import os
 import time
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import date
 from pathlib import Path
@@ -24,7 +25,7 @@ DATEINAME = ".lernstand.json"
 # Aufbau im Speicher: äußerer Schlüssel ist der Name des Stapels, innerer die Frage.
 type Staende = dict[str, dict[str, Kartenstand]]
 
-# So oft und mit so viel Pause in Sekunden wird versucht, eine gesperrte Datei zu ersetzen.
+# So oft und mit so viel Pause in Sekunden wird eine gesperrte Datei erneut gelesen oder ersetzt.
 VERSUCHE = 10
 PAUSE = 0.1
 
@@ -57,7 +58,8 @@ class Lernstand:
         try:
             # "utf-8-sig" überliest ein unsichtbares Zeichen (BOM) am Dateianfang, das manche
             # Windows-Programme beim Speichern voranstellen.
-            daten = json.loads(self._datei.read_text(encoding="utf-8-sig"))
+            text = _wiederhole_bei_sperre(lambda: self._datei.read_text(encoding="utf-8-sig"))
+            daten = json.loads(text)
             return {
                 stapel: {frage: _aus_json(werte) for frage, werte in fragen.items()}
                 for stapel, fragen in daten.items()
@@ -143,7 +145,7 @@ class Lernstand:
                 # es auf die Platte, damit auch ein Stromausfall nach dem Ersetzen nichts zerstört.
                 datei.flush()
                 os.fsync(datei.fileno())
-            _ersetze(temporaer, self._datei)
+            _wiederhole_bei_sperre(lambda: os.replace(temporaer, self._datei))
         except OSError as fehler:
             raise LernstandFehler(
                 f"Der Lernstand konnte nicht gespeichert werden: {self._datei} "
@@ -158,20 +160,21 @@ class Lernstand:
                 temporaer.unlink(missing_ok=True)
 
 
-def _ersetze(quelle: Path, ziel: Path) -> None:
-    """Setzt ``quelle`` an die Stelle von ``ziel``, bei einer Sperre nach kurzem Warten erneut.
+def _wiederhole_bei_sperre[T](zugriff: Callable[[], T]) -> T:
+    """Führt den Zugriff aus, bei einer gesperrten Datei nach kurzem Warten erneut.
 
     Windows verweigert das Ersetzen, solange ein anderes Programm die Datei offen hat, zum Beispiel
-    ein Virenscanner oder ein zweites ``karten``. Meist dauert das nur einen Augenblick.
+    ein Virenscanner oder ein zweites ``karten``. Auch das Lesen scheitert, während die Datei gerade
+    ersetzt wird. Meist dauert das nur einen Augenblick. ``T`` steht für den Typ, den der Zugriff
+    zurückgibt, beim Lesen also Text.
     """
     for _ in range(VERSUCHE - 1):
         try:
-            os.replace(quelle, ziel)
-            return
+            return zugriff()
         except PermissionError:
             time.sleep(PAUSE)
     # Der letzte Versuch steht außerhalb, damit sein Fehler beim Aufrufer ankommt.
-    os.replace(quelle, ziel)
+    return zugriff()
 
 
 def _zu_json(stand: Kartenstand) -> dict[str, str | int]:

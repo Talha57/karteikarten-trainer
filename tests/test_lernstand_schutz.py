@@ -336,3 +336,25 @@ def test_beschaedigter_lernstand_faellt_auch_ohne_stapel_auf(programm: Programm)
 
     assert ergebnis.exit_code == 1
     assert "Lernstand ist beschädigt" in ergebnis.fehler
+
+
+def test_kurz_gesperrte_datei_laesst_sich_lesen(
+    programm: Programm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Auch das Lesen scheitert unter Windows kurz, während eine Sitzung die Datei ersetzt."""
+    programm.schreibe("git.md", ZWEI_KARTEN)
+    programm.starte("lernen", eingabe=GUT + "q\n")
+    echtes_lesen = Path.read_text
+    aufrufe = 0
+
+    def einmal_gesperrt(pfad: Path, *, encoding: str) -> str:
+        nonlocal aufrufe
+        if pfad.name == ".lernstand.json":
+            aufrufe += 1
+            if aufrufe == 1:
+                raise PermissionError(errno.EACCES, "Zugriff verweigert")
+        return echtes_lesen(pfad, encoding=encoding)
+
+    monkeypatch.setattr(Path, "read_text", einmal_gesperrt)
+
+    assert zeile(programm, "git") == ["0", "1", "2"]
