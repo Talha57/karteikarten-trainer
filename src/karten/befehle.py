@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
 
-from karten.lernstand import Lernstand
+from karten.lernstand import Lernstand, LernstandFehler
 from karten.sitzung import TAGESGRENZE, fuehre_sitzung, waehle_karten
 from karten.stapel import Stapel, lies_stapel
 
@@ -121,12 +121,13 @@ def fuehre_befehl_aus(
             melde_unbekannten_stapel(stapelname, ordner, alle_stapel)
             return 1
         alle_stapel = gesucht
+    # Steht vor der Frage nach Stapeln, damit ein beschädigter Lernstand in jedem Fall auffällt.
+    lernstand = Lernstand(ordner)
     if not alle_stapel:
         # resolve() macht aus "." den vollständigen Pfad, damit klar ist, wo gesucht wurde.
         print(f"Keine Stapel gefunden in: {ordner.resolve()}")
         return 0
 
-    lernstand = Lernstand(ordner)
     if befehl == "lernen":
         lerne(alle_stapel, stapelname, lernstand, heute)
     else:
@@ -232,4 +233,12 @@ def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = dat
         return 0
     # Nur "lernen" kennt die Angabe "stapel". Bei anderen Befehlen liefert getattr deshalb None.
     stapelname = getattr(angaben, "stapel", None)
-    return fuehre_befehl_aus(angaben.befehl, angaben.ordner, stapelname, heute)
+    try:
+        return fuehre_befehl_aus(angaben.befehl, angaben.ordner, stapelname, heute)
+    except LernstandFehler as fehler:
+        print(fehler, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        # Strg+C außerhalb einer Sitzung, z. B. beim Einlesen. 130 ist dafür der übliche Exit-Code.
+        print("\nAbgebrochen.", file=sys.stderr)
+        return 130
