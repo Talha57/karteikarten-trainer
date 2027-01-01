@@ -18,4 +18,4 @@ def test_karten_zeigt_hilfe(argumente: list[str]) -> None:
     ergebnis = subprocess.run([befehl, *argumente], capture_output=True, text=True, timeout=30)
 
     assert ergebnis.returncode == 0, ergebnis.stderr
-    assert "Aufruf: karten" in ergebnis.stdout
+    assert "Benutzung: karten" in ergebnis.stdout
