@@ -47,14 +47,22 @@ class Lernstand:
         Ist sie nicht lesbar oder beschädigt, entsteht ein ``LernstandFehler``. Ein leerer Ersatz
         wäre gefährlich: Das nächste Speichern würde den alten Lernstand überschreiben (ADR 0011).
         """
-        # resolve() ergibt den vollständigen Pfad für die Meldungen. Ist die Datei eine Verknüpfung,
-        # wird so beim Speichern ihr Ziel ersetzt und nicht die Verknüpfung selbst.
-        self._datei = (ordner / DATEINAME).resolve()
+        # resolve() ergibt den vollständigen Pfad für die Meldungen. Aufgelöst wird nur der Ordner:
+        # Ist die Datei selbst ein Link, muss _lies das noch erkennen können.
+        self._datei = ordner.resolve() / DATEINAME
         # Fehlt die Datei, liefert _lies None, und "or" setzt dafür ein leeres Verzeichnis ein.
         self._staende: Staende = self._lies() or {}
 
     def _lies(self) -> Staende | None:
         """Liest die Datei. Gibt ``None`` zurück, wenn es sie nicht gibt."""
+        # Ein Kartenordner von Fremden könnte einen Link auf eine Datei an anderer Stelle enthalten.
+        # Das Programm soll aber nur im Kartenordner schreiben (ADR 0018).
+        if self._datei.is_symlink():
+            raise LernstandFehler(
+                f"Der Lernstand ist ein Link: {self._datei}\n"
+                "Aus Sicherheitsgründen folgt das Programm ihm nicht. Lösche den Link oder ersetze "
+                "ihn durch die Datei selbst."
+            )
         try:
             # "utf-8-sig" überliest ein unsichtbares Zeichen (BOM) am Dateianfang, das manche
             # Windows-Programme beim Speichern voranstellen.
@@ -133,13 +141,17 @@ class Lernstand:
         # ensure_ascii=False lässt Umlaute lesbar, statt sie als \u00fc zu schreiben.
         text = json.dumps(inhalt, ensure_ascii=False, indent=2)
         # Derselbe Ordner ist nötig, weil das Ersetzen nur innerhalb eines Laufwerks unteilbar ist.
-        # Der Name ist fest, damit das nächste Speichern einen Rest nach einem Absturz überschreibt.
+        # Der Name ist fest, damit das nächste Speichern einen Rest nach einem Absturz wegräumt.
         temporaer = self._datei.with_name(DATEINAME + ".tmp")
         try:
+            # Erst löschen, dann mit "x" neu anlegen. "w" würde einem vorhandenen Link folgen und
+            # dessen Ziel überschreiben, womöglich eine Datei außerhalb des Ordners (ADR 0018).
+            # unlink() entfernt nur den Link selbst, und "x" scheitert, falls der Name belegt ist.
+            temporaer.unlink(missing_ok=True)
             # Dateinamen können unter Linux Zeichen enthalten, die UTF-8 nicht kennt.
             # "backslashreplace" schreibt dafür z. B. \udce4. Das ist zugleich gültiges JSON und
             # wird so zurückgelesen.
-            with temporaer.open("w", encoding="utf-8", errors="backslashreplace") as datei:
+            with temporaer.open("x", encoding="utf-8", errors="backslashreplace") as datei:
                 datei.write(text + "\n")
                 # Python und das Betriebssystem puffern Geschriebenes. flush() und fsync() bringen
                 # es auf die Platte, damit auch ein Stromausfall nach dem Ersetzen nichts zerstört.
