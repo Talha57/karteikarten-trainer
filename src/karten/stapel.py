@@ -33,9 +33,11 @@ LISTENZEICHEN = re.compile(r"(?:[ ]{0,3}(?:[-*+]|[0-9]{1,9}[.)])[ ]{1,4})*")
 # frozen=True: Eine eingelesene Karte kann nicht versehentlich geändert werden.
 @dataclass(frozen=True)
 class Karte:
-    """Eine Karte. Die Antwort kommt hinzu, sobald das Programm sie anzeigt."""
+    """Eine Karte. Stapel und Frage zusammen sind ihr Erkennungsmerkmal (ADR 0006)."""
 
+    stapel: str
     frage: str
+    antwort: str
 
 
 @dataclass(frozen=True)
@@ -62,7 +64,7 @@ def lies_stapel(ordner: Path) -> list[Stapel]:
     # "utf-8-sig" liest gewöhnliches UTF-8 und entfernt ein BOM am Dateianfang. Sonst stünde es vor
     # dem ersten "##", und die erste Karte würde nicht erkannt.
     return [
-        Stapel(datei.stem, lies_karten(datei.read_text(encoding="utf-8-sig")))
+        Stapel(datei.stem, lies_karten(datei.stem, datei.read_text(encoding="utf-8-sig")))
         for datei in sorted(ordner.iterdir())
         if ist_kartendatei(datei)
     ]
@@ -77,9 +79,10 @@ def ist_kartendatei(pfad: Path) -> bool:
     return pfad.is_file() and pfad.suffix.lower() == ".md" and pfad.name.lower() != "readme.md"
 
 
-def lies_karten(text: str) -> list[Karte]:
-    """Findet alle Karten im Text einer Kartendatei."""
-    karten = []
+def lies_karten(stapel: str, text: str) -> list[Karte]:
+    """Findet alle Karten im Text einer Kartendatei. ``stapel`` ist der Name des Stapels."""
+    # Je Karte die Frage und die Zeilen darunter. Zeilen vor der ersten Karte entfallen.
+    abschnitte: list[tuple[str, list[str]]] = []
     # Der Codeblock, in dem die aktuelle Zeile steht, oder None außerhalb von Codeblöcken.
     codeblock: Codeblock | None = None
     # Nicht splitlines(): Das trennt auch an seltenen Zeichen wie dem Seitenvorschub, die in
@@ -98,8 +101,24 @@ def lies_karten(text: str) -> list[Karte]:
         elif neuer_block := oeffnet_codeblock(ohne_tabs):
             codeblock = neuer_block
         elif treffer := KARTENBEGINN.match(zeile):
-            karten.append(Karte(treffer["frage"].strip()))
-    return karten
+            abschnitte.append((treffer["frage"].strip(), []))
+            # Die Überschrift selbst gehört nicht zur Antwort.
+            continue
+        if abschnitte:
+            abschnitte[-1][1].append(zeile)
+    return [Karte(stapel, frage, verbinde_antwort(zeilen)) for frage, zeilen in abschnitte]
+
+
+def verbinde_antwort(zeilen: list[str]) -> str:
+    """Fügt die Zeilen einer Antwort zusammen, ohne Leerzeilen am Anfang und am Ende.
+
+    Alles andere bleibt unverändert, auch die Einrückung der ersten Zeile.
+    """
+    # Die Nummern aller Zeilen mit sichtbarem Inhalt.
+    gefuellt = [nummer for nummer, zeile in enumerate(zeilen) if zeile.strip()]
+    if not gefuellt:
+        return ""
+    return "\n".join(zeilen[gefuellt[0] : gefuellt[-1] + 1])
 
 
 def zaehle_einrueckung(zeile: str) -> int:
