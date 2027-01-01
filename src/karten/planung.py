@@ -49,6 +49,8 @@ class Kartenstand:
     abstand: int
     # Der Faktor in Hundertsteln, siehe STARTFAKTOR.
     faktor: int
+    # Der Tag der allerersten Bewertung. Er ändert sich nie und dient der Tagesgrenze neuer Karten.
+    zuerst_bewertet_am: date
 
     def ist_faellig(self, heute: date) -> bool:
         """Prüft, ob die geplante Wiederholung erreicht oder überschritten ist."""
@@ -68,7 +70,12 @@ def plane(bisher: Kartenstand | None, bewertung: Bewertung, heute: date) -> Kart
         abstand = ERSTER_ABSTAND
     else:
         abstand = berechne_folgeabstand(bisher.abstand, faktor)
-    return Kartenstand(faellig_am=heute + timedelta(days=abstand), abstand=abstand, faktor=faktor)
+    return Kartenstand(
+        faellig_am=heute + timedelta(days=abstand),
+        abstand=abstand,
+        faktor=faktor,
+        zuerst_bewertet_am=heute if bisher is None else bisher.zuerst_bewertet_am,
+    )
 
 
 def berechne_folgeabstand(abstand: int, faktor: int) -> int:

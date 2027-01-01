@@ -16,6 +16,9 @@ from karten.stapel import Karte, Stapel
 # Ergibt "1 = Nochmal, 2 = Schwer, 3 = Gut, 4 = Einfach".
 ZIFFERN = ", ".join(f"{bewertung.value} = {bewertung.name.capitalize()}" for bewertung in Bewertung)
 
+# So viele neue Karten kommen pro Kalendertag höchstens dran, über alle Stapel zusammen (ADR 0007).
+TAGESGRENZE = 20
+
 
 class SitzungBeendet(Exception):
     """Der Lernende möchte aufhören. So endet die Sitzung von jeder Eingabestelle aus."""
@@ -24,7 +27,8 @@ class SitzungBeendet(Exception):
 def waehle_karten(alle_stapel: Iterable[Stapel], lernstand: Lernstand, heute: date) -> list[Karte]:
     """Stellt die Karten einer Sitzung zusammen: erst die fälligen, dann die neuen.
 
-    Die am längsten überfälligen stehen vorn, die neuen in der Reihenfolge der Datei.
+    Die am längsten überfälligen stehen vorn, die neuen in der Reihenfolge der Datei. Neue Karten
+    gibt es nur, bis die Tagesgrenze erreicht ist. Fällige sind nicht begrenzt.
     """
     faellige: list[tuple[date, Karte]] = []
     neue: list[Karte] = []
@@ -37,7 +41,10 @@ def waehle_karten(alle_stapel: Iterable[Stapel], lernstand: Lernstand, heute: da
                 faellige.append((stand.faellig_am, karte))
     # Sortiert nur nach dem Datum. Karten mit gleichem Datum behalten ihre Reihenfolge.
     faellige.sort(key=lambda eintrag: eintrag[0])
-    return [karte for _, karte in faellige] + neue
+    # Der Lernstand zählt über alle Stapel, auch wenn hier nur ein Teil davon übergeben wurde.
+    # max verhindert eine negative Zahl: neue[:-1] ließe sonst nur die letzte Karte weg.
+    noch_erlaubt = max(0, TAGESGRENZE - lernstand.zaehle_erstmals_bewertete(heute))
+    return [karte for _, karte in faellige] + neue[:noch_erlaubt]
 
 
 def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[], date]) -> None:
