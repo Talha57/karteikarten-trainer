@@ -62,6 +62,10 @@ Der Verweis auf den aktuell ausgecheckten Stand.
 
 - Antworten dürfen mehrere Zeilen, Listen, Codeblöcke und Überschriften ab Ebene `###` enthalten. Ein
   `##` in einem Codeblock beginnt keine Karte.
+- Mit Überschriften der Ebene `#` lässt sich eine Datei in Kapitel gliedern. Eine solche Überschrift
+  beendet die Karte davor, und der Text bis zum nächsten `##` wird ignoriert.
+- Zeilen wie `# Kommentar` gehören deshalb in einen Codeblock. Sonst gelten sie als Überschrift, und der
+  Rest der Antwort fehlt ohne Meldung.
 - Jede `.md`-Datei direkt im Kartenordner ist ein Stapel und heißt wie die Datei ohne Endung.
   `README.md` und Unterordner zählen nicht.
 - Das Programm verändert die Kartendateien nie.
