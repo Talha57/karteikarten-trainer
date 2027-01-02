@@ -81,5 +81,5 @@ suchten die Review-Agents selbst nach Fehlern.
       nötig und ist noch nicht erprobt)
 - [x] Merge durch den Nutzer, danach automatisches Release
 - [x] `/retro` (N): Runde 1 und Runde 2 vergleichen
-- [ ] Übung: im nächsten Pull Request des Agents absichtlich einen Fehler einbauen und dem Job
-      `nachbessern` zusehen. Er ist noch nie gelaufen
+- [x] Übung: im nächsten Pull Request des Agents absichtlich einen Fehler einbauen und dem Job
+      `nachbessern` zusehen (#37: Review fand ihn, der Agent behob ihn mit zwei neuen Tests)

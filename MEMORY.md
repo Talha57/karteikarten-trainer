@@ -3,10 +3,11 @@
 ## Aktueller Stand (2027-01-02)
 
 Runde 1 endete mit Version 0.1.0, Runde 2 mit 0.2.0. Darin sind #25 und #26, beide vom Agent auf GitHub
-umgesetzt. Die Spec der ersten Version ist Issue #3. Der nächste Schritt steht in `docs/ablauf.md`.
+umgesetzt. Die Spec der ersten Version ist Issue #3. Die Schritte in
+`docs/ablauf.md` sind erledigt, offen ist dort nur das Lernen mit eigenen Karten (Nutzer).
 
-Nach dem nächsten Review nachsehen: Der Schritt „Verweigerte Befehle auflisten“ zeigt, was dem Review-Agent
-fehlt. In den ersten beiden Läufen waren es je 8 Befehle. Harmlose in `--allowedTools` aufnehmen.
+Dem Review-Agent werden je Lauf etwa 4 bis 8 Befehle verweigert, meist Python-Aufrufe zum Ausprobieren. Das ist
+so gewollt: Er hat nur Leserechte, und die Tests laufen in der CI.
 
 ## Entscheidungen des Nutzers (2027-01-01)
 
