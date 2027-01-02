@@ -243,6 +243,17 @@ def test_jedes_steuerzeichen_im_unbekannten_befehl_wird_ersetzt(
     assert "invalid choice: 'vor�nach'" in fehler
 
 
+def test_steuerzeichen_am_rand_einer_angabe_wird_ersetzt(
+    programm: Programm, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """U+001F zählt in Python auch als Leerraum, darf am Rand aber nicht verschwinden."""
+    befehl = lies_argparse_fehler(programm, capsys, "\x1frot\x1f")
+    stapel = programm.starte("lernen", "\x1frot\x1f")
+
+    assert "invalid choice: '�rot�'" in befehl
+    assert "Stapel „�rot�“ nicht gefunden" in stapel.fehler
+
+
 # Tabulator und Zeilenumbruch sind vom Ersetzen ausgenommen, Leerzeichen, Tilde und geschütztes
 # Leerzeichen sind die direkten Nachbarn der Bereiche. Was argparse davon umschreibt, steht hier in
 # der umgeschriebenen Form. Der Backslash am Ende der Liste ist wörtlich eingegeben, argparse

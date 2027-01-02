@@ -53,11 +53,9 @@ class SichererParser(argparse.ArgumentParser):
     def parse_known_args(
         self, args: Iterable[str] | None = None, namespace: Any = None
     ) -> tuple[Any, list[str]]:
-        """Merkt sich die Angaben für ``error`` und wertet sie aus."""
+        """Merkt sich die Angaben für ``error`` und wertet sie unverändert aus."""
         # Ohne args gilt wie bei argparse die Befehlszeile. sys.argv[0] ist der Programmname.
-        angaben = sys.argv[1:] if args is None else args
-        # Leerzeichen am Rand stammen meist vom Kopieren und gehören nicht zur Angabe.
-        self._angaben = tuple(angabe.strip() for angabe in angaben)
+        self._angaben = tuple(sys.argv[1:] if args is None else args)
         return super().parse_known_args(self._angaben, namespace)
 
     def error(self, message: str) -> NoReturn:
