@@ -1,10 +1,11 @@
 """Liest Stapel aus den Markdown-Dateien im Kartenordner.
 
 Ablauf: ``lies_stapel`` sucht die Kartendateien und übergibt jeden Text an ``lies_karten``. Dort
-wird Zeile für Zeile nach Überschriften der Ebene ``##`` gesucht, denn jede beginnt eine Karte
-(ADR 0001). Codeblöcke werden dabei übersprungen. Die Dateien werden nur gelesen, nie verändert
-(ADR 0004). Fehlerhaftes wird übersprungen und als Meldung zurückgegeben (ADR 0011). Ausgegeben
-werden die Meldungen vom Aufrufer, dieses Modul schreibt nichts ins Terminal.
+wird Zeile für Zeile nach Überschriften gesucht: Jede der Ebene ``##`` beginnt eine Karte
+(ADR 0001), jede der Ebene ``#`` beendet die Karte davor (ADR 0022). Codeblöcke werden dabei
+übersprungen. Die Dateien werden nur gelesen, nie verändert (ADR 0004). Fehlerhaftes wird
+übersprungen und als Meldung zurückgegeben (ADR 0011). Ausgegeben werden die Meldungen vom Aufrufer,
+dieses Modul schreibt nichts ins Terminal.
 """
 
 import re
@@ -17,6 +18,11 @@ from pathlib import Path
 #   (?:[ \t]|$)    Leerzeichen oder Tabulator, oder die Zeile ist zu Ende ("##" ohne Text)
 #   (?P<frage>.*)  der Rest der Zeile ist die Frage
 KARTENBEGINN = re.compile(r"[ ]{0,3}##(?:[ \t]|$)(?P<frage>.*)")
+
+# Erkennt eine Überschrift der Ebene "#" nach denselben Regeln, nur mit genau einer Raute. Nach ihr
+# muss ein Leerzeichen, ein Tabulator oder das Zeilenende kommen. Deshalb passen weder "##" noch
+# "#hashtag". Der Text der Überschrift wird nicht gebraucht und darum nicht gelesen.
+KARTENENDE = re.compile(r"[ ]{0,3}#(?:[ \t]|$)")
 
 # Markdown erlaubt Rauten auch am Ende einer Überschrift: "## Frage? ##". Sie sind nur Verzierung.
 # Davor muss ein Leerzeichen stehen, damit "Was ist C#" vollständig bleibt. Mit "^" passt das Muster
@@ -111,8 +117,10 @@ def lies_karten(stapel: str, text: str) -> tuple[list[Karte], list[str]]:
     """
     # Je Karte die Zeilennummer der Überschrift, die Frage und die Zeilen darunter. Auch ein "##"
     # ohne Text beginnt einen Abschnitt, sonst fiele sein Text an die Antwort der Karte davor.
-    # Zeilen vor der ersten Karte entfallen.
     abschnitte: list[tuple[int, str, list[str]]] = []
+    # Ob die aktuelle Zeile zur Antwort des letzten Abschnitts gehört. Vor der ersten Karte und
+    # zwischen einem "#" und dem nächsten "##" ist das nicht so, dort entfallen die Zeilen.
+    in_antwort = False
     # Der Codeblock, in dem die aktuelle Zeile steht, oder None außerhalb von Codeblöcken.
     codeblock: Codeblock | None = None
     # Nicht splitlines(): Das trennt auch an seltenen Zeichen wie dem Seitenvorschub, die in
@@ -133,9 +141,12 @@ def lies_karten(stapel: str, text: str) -> tuple[list[Karte], list[str]]:
         elif treffer := KARTENBEGINN.match(zeile):
             frage = SCHLIESSENDE_RAUTEN.sub("", treffer["frage"].strip())
             abschnitte.append((nummer, frage, []))
+            in_antwort = True
             # Die Überschrift selbst gehört nicht zur Antwort.
             continue
-        if abschnitte:
+        elif KARTENENDE.match(zeile):
+            in_antwort = False
+        if in_antwort:
             abschnitte[-1][2].append(zeile)
 
     karten: list[Karte] = []
