@@ -1,10 +1,11 @@
 # Gedächtnis
 
-## Aktueller Stand (2027-01-01)
+## Aktueller Stand (2027-01-02)
 
-Runde 1 ist abgeschlossen, Version 0.1.0 veröffentlicht. Als Nächstes folgt Runde 2, Schritte und Stand
-stehen in `docs/ablauf.md`. Ihre Aufgaben sind #25 und #26, beide mit fertigem Auftrag für einen Agent
-im Kommentar. Die Spec der ersten Version ist Issue #3.
+Runde 1 ist abgeschlossen, Version 0.1.0 veröffentlicht. Runde 2 läuft, Schritte und Stand
+stehen in `docs/ablauf.md`. #26 hat der Agent im ersten Lauf von „Umsetzen“ erledigt (4 Minuten, 22 Schritte).
+#25 ist der erste Durchlauf mit dem Workflow „Review“, der Auftrag steht im Kommentar.
+Die Spec der ersten Version ist Issue #3.
 
 ## Entscheidungen des Nutzers (2027-01-01)
 
