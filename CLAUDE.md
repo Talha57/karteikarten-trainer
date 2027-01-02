@@ -37,6 +37,7 @@ Alle mit dem Python aus `.venv` ausführen (`.venv\Scripts\python`). Auf dem Git
   „Ersetzt durch NNNN“.
 - Skripte zum Ausprobieren nicht einchecken.
 - Texte auf GitHub (Pull Requests, Kommentare, Commits) sind auf Deutsch.
+- Das Label `agent-umsetzen` startet Claude auf dem GitHub-Runner (ADR 0021). Nur der Nutzer setzt es.
 
 ## Arbeit ohne Rückfragen (GitHub-Runner)
 
