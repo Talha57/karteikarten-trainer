@@ -11,7 +11,9 @@ import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
+from typing import NoReturn
 
+from karten.ausgabe import ersetze_steuerzeichen, gib_aus
 from karten.lernstand import Lernstand, LernstandFehler
 from karten.sitzung import TAGESGRENZE, fuehre_sitzung, waehle_karten
 from karten.stapel import Stapel, lies_stapel
@@ -31,9 +33,23 @@ class DeutscheHilfe(argparse.HelpFormatter):
         super().add_usage(usage, actions, groups, "Aufruf: " if prefix is None else prefix)
 
 
+class SichererParser(argparse.ArgumentParser):
+    """Parser, der auch in den Fehlermeldungen von argparse Steuerzeichen ersetzt (ADR 0024).
+
+    Diese Meldungen zitieren die Befehlszeile und laufen nicht über ``gib_aus``. Die Parser der
+    einzelnen Befehle übernehmen die Klasse von selbst.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        """Gibt die Meldung aus und beendet das Programm mit Exit-Code 2."""
+        super().error(ersetze_steuerzeichen(message))
+
+
 def erstelle_parser() -> argparse.ArgumentParser:
     """Beschreibt, welche Argumente der Befehl ``karten`` versteht."""
-    parser = argparse.ArgumentParser(
+    # Die Typangabe ist für mypy nötig. Ohne sie gälte der Typ SichererParser auch für das Ergebnis
+    # von add_subparsers, und das passte nicht zu ergaenze_befehl.
+    parser: argparse.ArgumentParser = SichererParser(
         # Ohne prog stünde in der Hilfe der Name der gestarteten Datei, z. B. "karten.exe".
         prog="karten",
         description="Fragt Karten aus Markdown-Dateien ab und plant ihre Wiederholung.",
@@ -105,12 +121,12 @@ def fuehre_befehl_aus(
     """
     if not ordner.is_dir():
         # Fehler gehen nach stderr, damit sie beim Umleiten der Ausgabe sichtbar bleiben.
-        print(f"Kartenordner nicht gefunden: {ordner}", file=sys.stderr)
+        gib_aus(f"Kartenordner nicht gefunden: {ordner}", ziel=sys.stderr)
         return 1
     alle_stapel, meldungen = lies_stapel(ordner)
     for meldung in meldungen:
         # Fehler in Kartendateien sind harmlos: melden und mit den übrigen Karten weitermachen.
-        print(meldung, file=sys.stderr)
+        gib_aus(meldung, ziel=sys.stderr)
     if stapelname is not None:
         gesucht = [
             stapel
@@ -125,13 +141,13 @@ def fuehre_befehl_aus(
     lernstand = Lernstand(ordner)
     if not alle_stapel:
         # resolve() macht aus "." den vollständigen Pfad, damit klar ist, wo gesucht wurde.
-        print(f"Keine Stapel gefunden in: {ordner.resolve()}")
+        gib_aus(f"Keine Stapel gefunden in: {ordner.resolve()}")
         return 0
 
     if befehl == "lernen":
         lerne(alle_stapel, stapelname, lernstand, heute)
     else:
-        print(formatiere_uebersicht(alle_stapel, lernstand, heute()))
+        gib_aus(formatiere_uebersicht(alle_stapel, lernstand, heute()))
     return 0
 
 
@@ -150,9 +166,9 @@ def melde_unbekannten_stapel(stapelname: str, ordner: Path, vorhandene: list[Sta
     """Meldet, dass es den Stapel nicht gibt, und zählt die vorhandenen auf."""
     # Je Stapel eine Zeile, weil Namen selbst Leerzeichen und Kommas enthalten können.
     namen = "\n".join(f"  {stapel.name}" for stapel in vorhandene) or "  (keine)"
-    print(
+    gib_aus(
         f"Stapel „{stapelname}“ nicht gefunden in: {ordner.resolve()}\nVorhandene Stapel:\n{namen}",
-        file=sys.stderr,
+        ziel=sys.stderr,
     )
 
 
@@ -170,12 +186,12 @@ def lerne(
         fuehre_sitzung(karten, lernstand, heute)
     # Gibt es trotz leerer Auswahl noch neue Karten, kann nur die Tagesgrenze sie zurückhalten.
     elif any(lernstand.hole(karte) is None for stapel in alle_stapel for karte in stapel.karten):
-        print(
+        gib_aus(
             f"Heute steht{wo} nichts mehr an: Die Tagesgrenze von {TAGESGRENZE} neuen Karten "
             "ist erreicht. Weitere neue Karten folgen morgen."
         )
     else:
-        print(f"Heute steht{wo} nichts an.")
+        gib_aus(f"Heute steht{wo} nichts an.")
 
 
 def zaehle_karten(stapel: Stapel, lernstand: Lernstand, heute: date) -> tuple[int, int, int]:
@@ -221,10 +237,10 @@ def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = dat
     # englischen Meldung abbrechen, die den wahrscheinlichsten Grund nicht nennt.
     angaben, ueberzaehlig = parser.parse_known_args(argumente)
     if ueberzaehlig:
-        print(
+        gib_aus(
             f"Unbekannte Angabe: {' '.join(ueberzaehlig)}\n"
             "Ein Stapelname mit Leerzeichen gehört in Anführungszeichen.",
-            file=sys.stderr,
+            ziel=sys.stderr,
         )
         # 2 ist auch bei argparse der Exit-Code für falsche Angaben.
         return 2
@@ -236,9 +252,9 @@ def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = dat
     try:
         return fuehre_befehl_aus(angaben.befehl, angaben.ordner, stapelname, heute)
     except LernstandFehler as fehler:
-        print(fehler, file=sys.stderr)
+        gib_aus(str(fehler), ziel=sys.stderr)
         return 1
     except KeyboardInterrupt:
         # Strg+C außerhalb einer Sitzung, z. B. beim Einlesen. 130 ist dafür der übliche Exit-Code.
-        print("\nAbgebrochen.", file=sys.stderr)
+        gib_aus("\nAbgebrochen.", ziel=sys.stderr)
         return 130
