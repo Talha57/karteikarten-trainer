@@ -34,7 +34,7 @@ class DeutscheHilfe(argparse.HelpFormatter):
 
 
 class SichererParser(argparse.ArgumentParser):
-    """Parser, der auch in den Fehlermeldungen von argparse Steuerzeichen ersetzt (ADR 0023).
+    """Parser, der auch in den Fehlermeldungen von argparse Steuerzeichen ersetzt (ADR 0024).
 
     Diese Meldungen zitieren die Befehlszeile und laufen nicht über ``gib_aus``. Die Parser der
     einzelnen Befehle übernehmen die Klasse von selbst.

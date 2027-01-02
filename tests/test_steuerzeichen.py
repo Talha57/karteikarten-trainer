@@ -1,4 +1,4 @@
-"""Tests dafür, dass Steuerzeichen nur als ``�`` ins Terminal gelangen (ADR 0023).
+"""Tests dafür, dass Steuerzeichen nur als ``�`` ins Terminal gelangen (ADR 0024).
 
 Geprüft wird am ganzen Programm, auf der normalen Ausgabe und auf der Fehlerausgabe.
 """
@@ -45,7 +45,8 @@ def test_jedes_steuerzeichen_wird_ersetzt(programm: Programm, zeichen: str) -> N
     assert "\nvor�nach\n" in ergebnis.ausgabe
 
 
-# Zuerst die Ausnahmen Tabulator und Zeilenumbruch, dann die direkten Nachbarn der Bereiche.
+# Zuerst die Ausnahmen Tabulator und Zeilenumbruch, dann die direkten Nachbarn der Bereiche, zuletzt
+# Umlaute und Emojis, wie sie in Antworten üblich sind.
 @pytest.mark.parametrize(
     "zeichen",
     ["\t", "\n", " ", "~", "\xa0", "ü", "🎉", "👩‍💻"],

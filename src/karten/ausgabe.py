@@ -1,4 +1,4 @@
-"""Gibt Text im Terminal aus und macht Steuerzeichen darin unschädlich (ADR 0023).
+"""Gibt Text im Terminal aus und macht Steuerzeichen darin unschädlich (ADR 0024).
 
 Ablauf: Das Programm gibt Text über ``gib_aus`` aus. Dort ersetzt ``ersetze_steuerzeichen`` die
 Steuerzeichen, erst danach geht der Text ans Terminal. Karten und Lernstand behalten ihren
