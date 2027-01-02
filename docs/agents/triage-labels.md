@@ -11,7 +11,7 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
 
 `agent-umsetzen` is not a triage role: it starts the workflow `umsetzen.yml`, which spends the user's Claude
-quota (ADR 0021). Only the user sets it, never an agent.
+quota (ADR 0021). The user sets it, or an agent does once the user says so in chat for that exact issue.
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
