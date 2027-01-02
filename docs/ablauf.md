@@ -77,6 +77,7 @@ suchten die Review-Agents selbst nach Fehlern.
 ### Durchführen
 
 - [x] Issue für eine kleine Erweiterung schreiben und mit dem Label versehen
-- [ ] Agent setzt um, CI und Review-Agent prüfen, Agent bessert bei Fehlern nach
-- [ ] Merge durch den Nutzer, danach automatisches Release
+- [x] Agent setzt um, CI und Review-Agent prüfen, Agent bessert bei Fehlern nach (Nachbessern war nicht
+      nötig und ist noch nicht erprobt)
+- [x] Merge durch den Nutzer, danach automatisches Release
 - [ ] `/retro` (N): Runde 1 und Runde 2 vergleichen
