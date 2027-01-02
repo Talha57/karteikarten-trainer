@@ -9,6 +9,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterable
 from datetime import date
 
+from karten.ausgabe import gib_aus
 from karten.lernstand import Lernstand
 from karten.planung import Bewertung, plane
 from karten.stapel import Karte, Stapel
@@ -69,18 +70,18 @@ def fuehre_sitzung(karten: list[Karte], lernstand: Lernstand, heute: Callable[[]
     # KeyboardInterrupt entsteht bei Strg+C, auch zwischen zwei Eingaben. EOFError löst input() aus,
     # wenn keine Eingabe mehr kommen kann, z. B. nach Strg+Z und Enter (Linux: Strg+D).
     except SitzungBeendet, KeyboardInterrupt, EOFError:
-        print("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
+        gib_aus("\nSitzung beendet. Deine Bewertungen sind gespeichert.")
     else:
-        print("\nGeschafft, alle Karten dieser Sitzung sind gelernt.")
+        gib_aus("\nGeschafft, alle Karten dieser Sitzung sind gelernt.")
 
 
 def frage_ab(karte: Karte, verbleibend: int) -> Bewertung:
     """Zeigt eine Karte und gibt die Bewertung des Lernenden zurück."""
     anzahl = "1 Karte" if verbleibend == 1 else f"{verbleibend} Karten"
-    print(f"\n[{karte.stapel}] Noch {anzahl}\n\n{karte.frage}\n")
+    gib_aus(f"\n[{karte.stapel}] Noch {anzahl}\n\n{karte.frage}\n")
     # Die leere Eingabe ist Enter allein.
     lies_eingabe("Enter = Aufdecken, q = Beenden: ", erlaubt=[""])
-    print(f"\n{karte.antwort}\n")
+    gib_aus(f"\n{karte.antwort}\n")
     ziffer = lies_eingabe(
         f"{ZIFFERN}, q = Beenden: ", erlaubt=[str(bewertung.value) for bewertung in Bewertung]
     )
@@ -95,4 +96,4 @@ def lies_eingabe(aufforderung: str, erlaubt: Collection[str]) -> str:
             raise SitzungBeendet
         if eingabe in erlaubt:
             return eingabe
-        print("Ungültige Eingabe.")
+        gib_aus("Ungültige Eingabe.")

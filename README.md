@@ -68,6 +68,8 @@ Der Verweis auf den aktuell ausgecheckten Stand.
   Rest der Antwort fehlt ohne Meldung.
 - Jede `.md`-Datei direkt im Kartenordner ist ein Stapel und heißt wie die Datei ohne Endung.
   `README.md` und Unterordner zählen nicht.
+- Steuerzeichen in Karten und Dateinamen, zum Beispiel für farbige Schrift, zeigt das Programm als `�` an.
+  Zeilenumbrüche und Tabulatoren bleiben erhalten.
 - Das Programm verändert die Kartendateien nie.
 
 Fehlerhafte Karten meldet das Programm mit Datei, Zeile und Grund und überspringt sie, die übrigen
