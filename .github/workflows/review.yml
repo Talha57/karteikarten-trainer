@@ -193,7 +193,8 @@ jobs:
     outputs:
       nachbessern: ${{ steps.auswerten.outputs.nachbessern }}
     steps:
-      # Zählt die früheren Kommentare dieses Workflows. Daraus folgt, die wievielte Runde das ist.
+      # Zählt an den früheren Kommentaren dieses Workflows, wie viele Reviews und wie viele Nachbesserungen es
+      # schon gab. Die Zahlen unterscheiden sich, wenn jemand nach einem sauberen Review weiter pusht.
       - name: Runde bestimmen
         id: runde
         shell: bash
@@ -203,9 +204,16 @@ jobs:
           NUMMER: ${{ github.event.pull_request.number }}
         run: |
           # Nur Kommentare von GitHub Actions zählen, die Markierung allein könnte jeder schreiben.
-          frueher=$(gh api "repos/$GH_REPO/issues/$NUMMER/comments?per_page=100" --jq '
-            [.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- agent-review -->")))] | length')
-          echo "runde=$((frueher + 1))" >> "$GITHUB_OUTPUT"
+          # --paginate liest alle Seiten, sonst könnten viele fremde Kommentare die eigenen verdrängen.
+          # Ausgegeben wird je Review eine Zeile: "nachbesserung" oder "sauber".
+          frueher=$(gh api --paginate "repos/$GH_REPO/issues/$NUMMER/comments?per_page=100" --jq '
+            .[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- agent-review -->")))
+            | if (.body | contains("<!-- nachbesserung -->")) then "nachbesserung" else "sauber" end')
+          # grep -c zählt Zeilen. Bei null Treffern ist sein Exit-Code 1, daher "|| true".
+          reviews=$(grep -c . <<< "$frueher" || true)
+          nachgebessert=$(grep -c '^nachbesserung$' <<< "$frueher" || true)
+          echo "runde=$((reviews + 1))" >> "$GITHUB_OUTPUT"
+          echo "nachgebessert=$nachgebessert" >> "$GITHUB_OUTPUT"
 
       - name: Ergebnis auswerten
         id: auswerten
@@ -215,6 +223,7 @@ jobs:
           ERGEBNIS: ${{ needs.pruefen.outputs.ergebnis }}
           CI_ROT: ${{ needs.pruefen.outputs.ci }}
           RUNDE: ${{ steps.runde.outputs.runde }}
+          NACHGEBESSERT: ${{ steps.runde.outputs.nachgebessert }}
         run: |
           import json
           import os
@@ -224,15 +233,19 @@ jobs:
           ergebnis = json.loads(os.environ["ERGEBNIS"])
           ci_rot = os.environ["CI_ROT"]
           runde = int(os.environ["RUNDE"])
+          nachgebessert = int(os.environ["NACHGEBESSERT"])
           hoechstens = int(os.environ["MAX_NACHBESSERUNGEN"])
 
           wichtige = [b for b in ergebnis["befunde"] if b["schwere"] == "wichtig"]
           kleine = [b for b in ergebnis["befunde"] if b["schwere"] != "wichtig"]
           offen = bool(wichtige or ci_rot)
-          nachbessern = offen and runde <= hoechstens
+          nachbessern = offen and nachgebessert < hoechstens
 
-          # Die Markierung in der ersten Zeile ist auf der Webseite unsichtbar.
-          zeilen = ["<!-- agent-review -->", f"## Review, Runde {runde}", "", ergebnis["fazit"], ""]
+          # Die Markierungen sind auf der Webseite unsichtbar. An ihnen zählt der Schritt oben beim nächsten Mal.
+          zeilen = ["<!-- agent-review -->"]
+          if nachbessern:
+              zeilen.append("<!-- nachbesserung -->")
+          zeilen += [f"## Review, Runde {runde}", "", ergebnis["fazit"], ""]
           zeilen.append(f"**CI:** rot ({ci_rot})" if ci_rot else "**CI:** grün")
           for titel, befunde in (("Wichtig", wichtige), ("Klein", kleine)):
               if befunde:
@@ -240,7 +253,7 @@ jobs:
                   zeilen += [f"- **{b['art']}**, `{b['ort']}`: {b['text']}" for b in befunde]
           zeilen.append("")
           if nachbessern:
-              zeilen.append(f"Der Agent bessert jetzt nach ({runde} von höchstens {hoechstens}).")
+              zeilen.append(f"Der Agent bessert jetzt nach ({nachgebessert + 1} von höchstens {hoechstens}).")
           elif offen:
               zeilen.append("Die Nachbesserungen sind aufgebraucht. Bitte selbst entscheiden.")
           else:
