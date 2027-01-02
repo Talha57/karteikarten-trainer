@@ -80,4 +80,6 @@ suchten die Review-Agents selbst nach Fehlern.
 - [x] Agent setzt um, CI und Review-Agent prüfen, Agent bessert bei Fehlern nach (Nachbessern war nicht
       nötig und ist noch nicht erprobt)
 - [x] Merge durch den Nutzer, danach automatisches Release
-- [ ] `/retro` (N): Runde 1 und Runde 2 vergleichen
+- [x] `/retro` (N): Runde 1 und Runde 2 vergleichen
+- [ ] Übung: im nächsten Pull Request des Agents absichtlich einen Fehler einbauen und dem Job
+      `nachbessern` zusehen. Er ist noch nie gelaufen

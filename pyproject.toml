@@ -36,8 +36,14 @@ line-length = 100
 # Regelgruppen: E/W = Stil, F = echte Fehler wie ungenutzte Importe, I = Reihenfolge der
 # Importe, B = typische Fehlerquellen, UP = veraltete Schreibweisen, D1 = fehlende Docstrings an
 # allem Öffentlichen. Ob ein Docstring gut ist, beurteilt das Review (CODING_STANDARDS.md).
+# T20 = print. Ausgaben des Programms müssen über gib_aus laufen (ADR 0024). Dort selbst meldet Ruff
+# nichts, weil das Ziel der Ausgabe eine Variable ist.
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "UP", "D1"]
+select = ["E", "W", "F", "I", "B", "UP", "D1", "T20"]
+
+# Das Prüfskript gehört nicht zum Programm und darf print verwenden.
+[tool.ruff.lint.per-file-ignores]
+"pruefen.py" = ["T20"]
 
 # strict verlangt unter anderem Typangaben an jeder Funktion.
 [tool.mypy]

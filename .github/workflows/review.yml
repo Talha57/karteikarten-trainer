@@ -154,6 +154,35 @@ jobs:
             ${{ steps.auftrag.outputs.text }}
             </auftrag>
 
+      # Das Log der Action nennt nur die Anzahl der verweigerten Befehle. Erst die Liste zeigt, ob in
+      # --allowedTools etwas Harmloses fehlt. Die übrige Ausgabe von Claude bleibt verborgen, weil das Log
+      # öffentlich ist.
+      - name: Verweigerte Befehle auflisten
+        # always(): auch nach einem gescheiterten Review, aber nur, wenn es ein Protokoll gibt.
+        if: always() && steps.claude.outputs.execution_file != ''
+        shell: python
+        env:
+          PROTOKOLL: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          import json
+          import os
+          import pathlib
+
+          # Das Protokoll ist eine Liste von Nachrichten. Die vom Typ "result" fasst den Lauf zusammen.
+          nachrichten = json.loads(pathlib.Path(os.environ["PROTOKOLL"]).read_text(encoding="utf-8"))
+          for nachricht in nachrichten:
+              if nachricht.get("type") != "result":
+                  continue
+              verweigert = nachricht.get("permission_denials") or []
+              print(f"Verweigert: {len(verweigert)}")
+              for eintrag in verweigert:
+                  eingabe = eintrag.get("tool_input") or {}
+                  # Bei Bash der Befehl, sonst nur der Pfad. Andere Eingaben können lang sein.
+                  was = eingabe.get("command") or eingabe.get("file_path") or ""
+                  # json.dumps hält alles in einer Zeile. Sonst könnte ein Zeilenumbruch gefolgt von "::"
+                  # einen Steuerbefehl an GitHub Actions ergeben.
+                  print(f"- {eintrag.get('tool_name')}: {json.dumps(was[:300], ensure_ascii=False)}")
+
   melden:
     needs: pruefen
     runs-on: ubuntu-latest

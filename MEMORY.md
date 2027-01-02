@@ -3,14 +3,10 @@
 ## Aktueller Stand (2027-01-02)
 
 Runde 1 endete mit Version 0.1.0, Runde 2 mit 0.2.0. Darin sind #25 und #26, beide vom Agent auf GitHub
-umgesetzt. Offen ist `/retro` zum Vergleich der Runden. Die Spec der ersten Version ist Issue #3.
+umgesetzt. Die Spec der ersten Version ist Issue #3. Der nächste Schritt steht in `docs/ablauf.md`.
 
-Themen für die Retro:
-
-- Der Job `nachbessern` in `review.yml` ist noch nie gelaufen, weil kein Review etwas Wichtiges fand.
-- Dem Review-Agent wurden im ersten Lauf 8 Befehle verweigert. Welche, zeigt das Log nicht.
-- Das zweite Review fand einen kleinen Fehler, den das erste am selben Code übersehen hatte.
-- Rechnerische Kosten je Lauf: Umsetzen 0,88 $ (#26) und 1,17 $ (#25), Review 0,85 $.
+Nach dem nächsten Review nachsehen: Der Schritt „Verweigerte Befehle auflisten“ zeigt, was dem Review-Agent
+fehlt. In den ersten beiden Läufen waren es je 8 Befehle. Harmlose in `--allowedTools` aufnehmen.
 
 ## Entscheidungen des Nutzers (2027-01-01)
 
@@ -28,3 +24,5 @@ Themen für die Retro:
   (#8 bis #11). Solche Tickets besser nacheinander umsetzen.
 - Das Label `agent-umsetzen` erst setzen, wenn alles andere gemergt ist. Der Agent arbeitet mit dem Stand
   von `main` beim Setzen. Bei #25 vergab er deshalb eine ADR-Nummer doppelt, und das Review bemerkte es nicht.
+- Ein Review beweist keine Fehlerfreiheit: Bei #33 fand das zweite einen kleinen Fehler, den das erste am
+  selben Code übersehen hatte. Rechnerische Kosten je Lauf: Umsetzen etwa 1 $, Review etwa 0,80 $.

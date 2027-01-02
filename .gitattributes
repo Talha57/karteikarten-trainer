@@ -1,0 +1,3 @@
+# Textdateien haben überall LF als Zeilenende, auch unter Windows (ADR 0025). "text=auto" lässt Git
+# erkennen, was Text ist.
+* text=auto eol=lf

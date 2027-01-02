@@ -58,18 +58,11 @@ Gilt, wenn Claude in GitHub Actions läuft. Dort kann niemand antworten.
   `pruefen-windows` aus `ci.yml`, `bauen` aus `release.yml`. Wer einen Job oder die Python-Versionen
   ändert, muss das Ruleset anpassen. Sonst wartet jeder Pull Request
   auf einen Check, der nie kommt, oder ein neuer Job ist keine Pflicht.
-- Jeder Git-Worktree braucht eine eigene `.venv`. Mit der aus dem Hauptordner prüfen die Tests den Code
-  von dort, weil das Projekt „editable“ installiert ist.
-- Windows kann die `karten.exe` in einer neuen `.venv` sperren („WinError 4551“). Dann scheitern die
-  Tests in `tests/test_befehle.py`. Die Sperre nicht umgehen, sondern im Hauptordner oder in der CI prüfen.
-- Aufeinander aufbauende Pull Requests einzeln von unten nach oben mergen, mit Merge-Commit statt Squash.
-  GitHub löscht den Branch nach dem Merge selbst (Repository-Einstellung). Vor dem nächsten Merge prüfen,
-  dass dessen Ziel auf `main` umgestellt ist.
-- Matts Review-Skill heißt auf diesem Rechner `matt-code-review`. Seine Skills `implement` und
-  `implement-spec` rufen `code-review` auf und landen damit beim eingebauten Skill. Der prüft auf
-  Fehler, aber nicht gezielt gegen die Spec. Deshalb zusätzlich `matt-code-review` ausführen.
 
 ## Agent skills
+
+`docs/agents/lokal.md` lesen, bevor du auf dem Rechner des Nutzers einen Git-Worktree oder eine `.venv`
+anlegst, aufeinander aufbauende Pull Requests mergst oder einen Review- oder `implement`-Skill startest.
 
 `.claude/skills/` enthält unveränderte Kopien für den Runner (ADR 0020). Nicht dort anpassen, sondern
 Abweichungen hier eintragen.
