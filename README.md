@@ -133,3 +133,6 @@ veröffentlicht GitHub das Paket automatisch. Den Ablauf des Projekts beschreibt
 
 [MIT](LICENSE): Nutzen, Ändern und Weitergeben sind erlaubt, solange Urheberhinweis und Lizenztext
 erhalten bleiben.
+
+Die Skills in `.claude/skills/` stammen von [Matt Pocock](https://github.com/mattpocock/skills) und stehen
+unter seiner [MIT-Lizenz](.claude/skills/LICENSE-mattpocock-skills).
