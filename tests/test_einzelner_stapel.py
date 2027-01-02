@@ -66,6 +66,20 @@ def test_name_mit_leerzeichen_und_umlauten(
     assert reihenfolge(programm.starte("lernen", eingabe="q\n")) == ["B"]
 
 
+def test_leerzeichen_am_rand_gehoeren_zum_namen(programm: Programm) -> None:
+    """Stapel und Ordner werden genau so gesucht, wie sie angegeben sind (ADR 0026)."""
+    # Windows lässt Leerzeichen am Ende eines Ordnernamens weg, am Anfang sind sie überall erlaubt.
+    for ordner, frage in [("Karten", "Falsch"), (" Karten", "A")]:
+        (programm.ordner / ordner).mkdir()
+        programm.schreibe(f"{ordner}/git .md", karten(frage))
+        programm.schreibe(f"{ordner}/git.md", karten("Falsch"))
+
+    ergebnis = programm.starte("lernen", "git ", "--ordner", " Karten", eingabe=GUT)
+
+    assert ergebnis.exit_code == 0
+    assert reihenfolge(ergebnis) == ["A"]
+
+
 @pytest.mark.parametrize(
     "argumente",
     [("git", "--ordner", "anderer"), ("--ordner", "anderer", "git")],
