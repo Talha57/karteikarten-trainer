@@ -194,18 +194,99 @@ def test_angaben_in_meldungen_zeigen_ersatzzeichen(
     assert ESC not in ergebnis.fehler
 
 
-def test_fehlermeldung_von_argparse_zeigt_ersatzzeichen(
-    programm: Programm, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Diese Meldung gibt argparse selbst aus: „--“ allein passt zu mehreren Optionen."""
+def lies_argparse_fehler(
+    programm: Programm, capsys: pytest.CaptureFixture[str], *argumente: str
+) -> str:
+    """Startet das Programm mit falschen Angaben und liefert die Fehlerausgabe von argparse."""
     # argparse beendet das Programm danach selbst, statt zu main zurückzukehren.
     with pytest.raises(SystemExit) as ende:
-        programm.starte("status", f"--={ESC}[31mrot")
+        programm.starte(*argumente)
 
-    fehler = capsys.readouterr().err
     assert ende.value.code == 2
-    assert "--=�[31mrot" in fehler
+    return capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("argumente", "meldung"),
+    [
+        # „--“ allein passt zu mehreren Optionen.
+        (["status", f"--={ESC}[31mrot"], "ambiguous option: --=�[31mrot could match"),
+        ([f"{ESC}[31mrot"], "invalid choice: '�[31mrot'"),
+        (["status", f"--help={ESC}[31mrot"], "ignored explicit argument '�[31mrot'"),
+    ],
+    ids=["mehrdeutige-option", "unbekannter-befehl", "wert-zu-viel"],
+)
+def test_fehlermeldung_von_argparse_zeigt_ersatzzeichen(
+    programm: Programm, capsys: pytest.CaptureFixture[str], argumente: list[str], meldung: str
+) -> None:
+    """Einen Teil der Werte zitiert argparse in Anführungszeichen und schreibt sie dabei um."""
+    fehler = lies_argparse_fehler(programm, capsys, *argumente)
+
+    assert meldung in fehler
     assert ESC not in fehler
+    # So schreibt argparse das Zeichen, wenn es den Wert selbst umwandelt.
+    assert r"\x1b" not in fehler
+
+
+# Das erste und das letzte Zeichen beider Bereiche. U+0000 kann in keiner Befehlszeile stehen.
+@pytest.mark.parametrize(
+    "zeichen",
+    ["\x01", "\x1f", "\x7f", "\x9f"],
+    ids=lambda zeichen: f"U+{ord(zeichen):04X}",
+)
+def test_jedes_steuerzeichen_im_unbekannten_befehl_wird_ersetzt(
+    programm: Programm, capsys: pytest.CaptureFixture[str], zeichen: str
+) -> None:
+    """Es gelten dieselben Bereiche wie in allen anderen Ausgaben."""
+    fehler = lies_argparse_fehler(programm, capsys, f"vor{zeichen}nach")
+
+    assert "invalid choice: 'vor�nach'" in fehler
+
+
+# Tabulator und Zeilenumbruch sind vom Ersetzen ausgenommen, Leerzeichen, Tilde und geschütztes
+# Leerzeichen sind die direkten Nachbarn der Bereiche. Was argparse davon umschreibt, steht hier in
+# der umgeschriebenen Form. Der Backslash am Ende der Liste ist wörtlich eingegeben, argparse
+# verdoppelt ihn.
+@pytest.mark.parametrize(
+    ("befehl", "anzeige"),
+    [
+        ("vor\tnach", r"vor\tnach"),
+        ("vor\nnach", r"vor\nnach"),
+        ("vor nach", "vor nach"),
+        ("vor~nach", "vor~nach"),
+        ("vor\xa0nach", r"vor\xa0nach"),
+        ("prüfe", "prüfe"),
+        (r"a\x1bb", r"a\\x1bb"),
+    ],
+    ids=[
+        "tabulator",
+        "zeilenumbruch",
+        "leerzeichen",
+        "tilde",
+        "geschuetztes-leerzeichen",
+        "umlaut",
+        "woertlicher-backslash",
+    ],
+)
+def test_andere_zeichen_im_unbekannten_befehl_werden_nicht_ersetzt(
+    programm: Programm, capsys: pytest.CaptureFixture[str], befehl: str, anzeige: str
+) -> None:
+    """Die Meldung bleibt so, wie argparse sie schreibt."""
+    fehler = lies_argparse_fehler(programm, capsys, befehl)
+
+    assert f"invalid choice: '{anzeige}'" in fehler
+    assert "�" not in fehler
+
+
+def test_steuerzeichen_neben_woertlichem_backslash(
+    programm: Programm, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nur das echte Steuerzeichen wird ersetzt, auch wenn argparse den Wert nicht umschreibt."""
+    umgeschrieben = lies_argparse_fehler(programm, capsys, rf"a\x1bb{ESC}c")
+    unveraendert = lies_argparse_fehler(programm, capsys, "status", rf"--=a\x1bb{ESC}c")
+
+    assert r"invalid choice: 'a\\x1bb�c'" in umgeschrieben
+    assert r"ambiguous option: --=a\x1bb�c could match" in unveraendert
 
 
 def test_lernstand_einer_frueheren_version_gilt_weiter(programm: Programm) -> None:

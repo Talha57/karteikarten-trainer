@@ -11,7 +11,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from karten.ausgabe import ersetze_steuerzeichen, gib_aus
 from karten.lernstand import Lernstand, LernstandFehler
@@ -38,10 +38,34 @@ class SichererParser(argparse.ArgumentParser):
 
     Diese Meldungen zitieren die Befehlszeile und laufen nicht über ``gib_aus``. Die Parser der
     einzelnen Befehle übernehmen die Klasse von selbst.
+
+    Manche Werte wandelt argparse mit ``repr`` um, bevor ``error`` die Meldung bekommt. Aus ESC sind
+    dann die vier Zeichen ``\\x1b`` geworden. In der fertigen Meldung lässt sich das nicht sicher
+    von einem wörtlich eingegebenen ``\\x1b`` unterscheiden. Deshalb wertet ``error`` die Angaben
+    ein zweites Mal aus, diesmal mit ersetzten Steuerzeichen (ADR 0026).
     """
+
+    # Die Angaben, die dieser Parser zuletzt ausgewertet hat.
+    _angaben: tuple[str, ...] = ()
+
+    # Any, weil argparse den Typ des Ergebnisses vom Typ von namespace abhängig macht. Hier wird
+    # beides nur durchgereicht.
+    def parse_known_args(
+        self, args: Iterable[str] | None = None, namespace: Any = None
+    ) -> tuple[Any, list[str]]:
+        """Merkt sich die Angaben für ``error`` und wertet sie unverändert aus."""
+        # Ohne args gilt wie bei argparse die Befehlszeile. sys.argv[0] ist der Programmname.
+        self._angaben = tuple(sys.argv[1:] if args is None else args)
+        return super().parse_known_args(self._angaben, namespace)
 
     def error(self, message: str) -> NoReturn:
         """Gibt die Meldung aus und beendet das Programm mit Exit-Code 2."""
+        ersetzt = tuple(ersetze_steuerzeichen(angabe) for angabe in self._angaben)
+        if ersetzt != self._angaben:
+            # Derselbe Fehler tritt erneut auf und führt wieder hierher, nun mit "�" in der Meldung.
+            # Dann gibt es nichts mehr zu ersetzen, und das Programm endet unten.
+            self.parse_known_args(ersetzt)
+        # Ersetzt wird auch hier, falls die zweite Auswertung wider Erwarten ohne Fehler endet.
         super().error(ersetze_steuerzeichen(message))
 
 
