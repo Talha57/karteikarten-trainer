@@ -245,7 +245,7 @@ def formatiere_uebersicht(alle_stapel: list[Stapel], lernstand: Lernstand, heute
 def main(argumente: Sequence[str] | None = None, heute: Callable[[], date] = date.today) -> int:
     """Startet das Programm und gibt den Exit-Code zurück (0 = Erfolg).
 
-    Ohne ``argumente`` liest argparse die Angaben aus der Befehlszeile. Tests können stattdessen
+    Ohne ``argumente`` liest der Parser die Angaben aus der Befehlszeile. Tests können stattdessen
     eine eigene Liste übergeben und mit ``heute`` das Datum festlegen. ``heute`` ist eine
     Funktion, weil eine Sitzung über Mitternacht gehen kann. Ohne Angabe gilt das heutige Datum
     nach Ortszeit.
