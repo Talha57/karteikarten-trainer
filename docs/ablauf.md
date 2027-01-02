@@ -62,14 +62,14 @@ suchten die Review-Agents selbst nach Fehlern.
 
 ### Einrichten
 
-- [ ] Claude-GitHub-App für dieses Repository installieren (Nutzer)
-- [ ] `claude setup-token` ausführen und als Secret `CLAUDE_CODE_OAUTH_TOKEN` hinterlegen (Nutzer)
+- [x] Claude-GitHub-App für dieses Repository installieren (Nutzer)
+- [x] `claude setup-token` ausführen und als Secret `CLAUDE_CODE_OAUTH_TOKEN` hinterlegen (Nutzer)
 - [x] Benötigte Skills ins Repository nach `.claude/skills/` kopieren, mindestens `tdd`, `codebase-design`,
       `matt-code-review` und `pr`: Der Runner kennt nur, was im Repository liegt. Lizenzhinweis von
       Matt Pocock mit ablegen, weil das Repository öffentlich ist
 - [x] Nötige Regeln aus der globalen `CLAUDE.md` in die `CLAUDE.md` des Projekts übernehmen, ohne
       Persönliches. Auch der Schutz-Hook fehlt auf dem Runner: entscheiden, ob er gebraucht wird (nein, ADR 0020)
-- [ ] Workflow „Umsetzen“: startet bei einem bestimmten Label am Issue und öffnet einen Pull Request
+- [x] Workflow „Umsetzen“: startet bei einem bestimmten Label am Issue und öffnet einen Pull Request
 - [ ] Workflow „Review“: zweiter Agent vergleicht den Pull Request mit der Spec
 - [ ] Grenzen setzen: Zeitlimit, Höchstzahl an Schritten und Nachbesserungen, minimale Rechte
 - [ ] Sicherstellen, dass nur der Nutzer die Agents auslösen kann
