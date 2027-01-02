@@ -70,13 +70,13 @@ suchten die Review-Agents selbst nach Fehlern.
 - [x] Nötige Regeln aus der globalen `CLAUDE.md` in die `CLAUDE.md` des Projekts übernehmen, ohne
       Persönliches. Auch der Schutz-Hook fehlt auf dem Runner: entscheiden, ob er gebraucht wird (nein, ADR 0020)
 - [x] Workflow „Umsetzen“: startet bei einem bestimmten Label am Issue und öffnet einen Pull Request
-- [ ] Workflow „Review“: zweiter Agent vergleicht den Pull Request mit der Spec
-- [ ] Grenzen setzen: Zeitlimit, Höchstzahl an Schritten und Nachbesserungen, minimale Rechte
-- [ ] Sicherstellen, dass nur der Nutzer die Agents auslösen kann
+- [x] Workflow „Review“: zweiter Agent vergleicht den Pull Request mit der Spec
+- [x] Grenzen setzen: Zeitlimit, Höchstzahl an Schritten und Nachbesserungen, minimale Rechte
+- [x] Sicherstellen, dass nur der Nutzer die Agents auslösen kann
 
 ### Durchführen
 
-- [ ] Issue für eine kleine Erweiterung schreiben und mit dem Label versehen
+- [x] Issue für eine kleine Erweiterung schreiben und mit dem Label versehen
 - [ ] Agent setzt um, CI und Review-Agent prüfen, Agent bessert bei Fehlern nach
 - [ ] Merge durch den Nutzer, danach automatisches Release
 - [ ] `/retro` (N): Runde 1 und Runde 2 vergleichen
